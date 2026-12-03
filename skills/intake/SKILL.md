@@ -151,7 +151,7 @@ For code, when the user asks for it or already uses `/goal` in this session, end
 **Gate**: if the session is in plan mode, write the brief to the plan file (the user can edit it with Ctrl+G) and call ExitPlanMode; otherwise post the brief and wait for an explicit yes. Nothing is edited, created, posted or sent before approval.
 
 Hand-off:
-- Code: if the environment's instructions say the main session only orchestrates, dispatch an implementer subagent with the brief, absolute paths and Done-when as its acceptance; otherwise implement. Then re-run the Done-when check in the main session and print its output: a subagent's "tests pass" is not evidence. Before closing, compare `git diff --stat` with the brief's Touched files and explain or revert any other file.
+- Code: if the environment's instructions say the main session only orchestrates, dispatch an implementer subagent with the brief, absolute paths and Done-when as its acceptance; otherwise implement. Then re-run the Done-when check in the main session and print its output: a subagent's "tests pass" is not evidence. Before closing, compare `git diff --stat` with the brief's Touched files and explain or revert any other file. The PR description carries an `## Acceptance` checklist: one `- [x] <item> — <evidence: command and its output, or a link>` per Done-when item (and per Scenario under `--deep`); an unmet item stays `- [ ] <item> — <reason>`.
 - Non-code: produce the artifact. Creating the ticket or sending the message is a separately confirmed action.
 
 Close with the Done-when evidence, the ledger rows still unverified, and what was skipped.
