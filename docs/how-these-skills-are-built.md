@@ -121,7 +121,8 @@ skills, and refuses a ledger in this repository: the record of errors stays outs
 The same loop can judge a change to a skill from the answers already graded by its
 `evals/grade.py`: limits and steps in [`../agents/README.md`](../agents/README.md).
 
-`scripts/check-adr.py` checks in CI the shape and status of every ADR and that the living docs cite
+The shared `check-adr.py` of [cdfarkas/repo-checks](https://github.com/cdfarkas/repo-checks), called by
+`.github/workflows/adr.yml`, checks in CI the shape and status of every ADR and that the living docs cite
 exactly the accepted ones; on a PR, also that an ADR accepted on the base only ever becomes
 superseded. It cannot see a decision nobody recorded, nor whether a citing sentence matches its ADR.
 

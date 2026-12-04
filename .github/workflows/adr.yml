@@ -1,0 +1,13 @@
+name: adr
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  adr:
+    uses: cdfarkas/repo-checks/.github/workflows/adr.yml@1de17a7a71fc64e0f372a0e7ed05383f0a237257 # main
