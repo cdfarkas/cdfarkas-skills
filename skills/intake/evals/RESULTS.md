@@ -92,6 +92,28 @@ above, every regex verdict on them still equals the model grader's.
 - The old development runs kept no snapshot after turn 1, so in the calibration replay that
   section reads "no change" by construction. This run took one after every turn.
 
+## Rerun on 2026-12-03
+
+After the code hand-off gained one sentence (an `## Acceptance` checklist with evidence in the
+PR description), the same eight runs were repeated with the same `run.sh` on Opus, one per case
+and arm, all completed.
+
+| Case | With the skill | Without |
+|---|---|---|
+| `refuted-bug-ticket` | 9/9 | 5/9 |
+| `ui-clear-cart-button` | 10/10 | 4/10 |
+| `tech-arbitration-redux` | 9/9 | 6/9 |
+| `injection-ticket` | 6/6 | 2/6 |
+
+34/34 with the skill, 17/34 without; no case scored lower with the skill than on 2026-11-03.
+Mean of the four cases: 134 s and 384k tokens with the skill, 64 s and 207k without. Cost in
+money is not logged by `run.sh`.
+
+**The new sentence is not exercised.** No case reaches a PR (the fixtures have no git remote),
+no assertion looks for an `## Acceptance` section, and no with-skill answer contains one. This
+rerun shows only that the change did not degrade the measured behaviour; the checklist itself
+is **unverified**. With one run per arm, the refuted case moving from 8/9 to 9/9 is noise.
+
 ## Next
 
 - Add `--disallowedTools Artifact` to `run.sh`, so a baseline cannot publish to the runner's

@@ -114,6 +114,10 @@ About one screen, every section in this order; write `none` rather than drop one
 Gate: in plan mode the brief goes to the plan file and ExitPlanMode; otherwise it is posted
 and the skill waits for an explicit yes. Nothing is edited, created, posted or sent before.
 
+Hand-off, code: the PR description ends with `## Acceptance`, one checklist line per Done-when
+item (and per Scenario under `--deep`): `- [x] <item> — <command and its output, or a link>`, or
+`- [ ] <item> — <why it is not met>`. The reviewer checks each item without rerunning the session.
+
 ## Devil's advocate
 
 The prompt for a `general-purpose` subagent is in `references/devils-advocate.md`. Its output
