@@ -42,7 +42,8 @@ no ledger, no row of a real error, invented examples only.
    in isolated sessions, and grade both with the skill's own `evals/grade.py`. Run each arm
    more than once, on more than one model when possible, and mark a single-run result as such.
    Check that the skill triggers on its eval prompts and not on unrelated ones, with
-   `scripts/check-triggers.py` (a dry run until you add `--yes`).
+   `scripts/check-triggers.py` (a dry run until you add `--yes`). It refuses Haiku models, which
+   understate triggering ([evidence](https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496)).
    Prompts must be what a real person would type. A skill that scores the same as the
    baseline is decoration and does not ship. Keep a skill small and focused, and a change
    the improvement loop proposes is decided by a person (ADR 0003).

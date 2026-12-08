@@ -42,7 +42,8 @@ transcript, with no model: the skill is loaded when a `Skill` tool use names it.
 init event, with the skill missing from the init event's skills, or without a successful
 result is not measured. Without `--yes` it prints the sessions it would launch and runs
 nothing; CI runs only its self-test, on invented transcripts. It sends the first prompt of a
-case only, without the case's fixtures.
+case only, without the case's fixtures. It refuses Haiku models, which understate skill
+triggering ([evidence](https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496)).
 
 The baseline matters more than the score. A skill that scores 7/7 where an agent
 without it also scores 7/7 is decoration. What justifies a skill is the gap. Keep
