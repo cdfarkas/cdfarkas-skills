@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse a change to a skill or to the tooling that leaves the Markdown docs untouched.
 
-Usage: check-docs-sync.py [<base-ref>]      (e.g. origin/main; none = structural checks only)
+Usage: check-docs-sync.py [<base-ref>] | --self-test      (e.g. origin/main; none = structural checks only)
 
 Structural rules, always:
   - every skills/<name>/ carries README.md, SKILL.md and reference.md
@@ -21,9 +21,11 @@ Diff rules, with <base-ref> (the diff from the merge base with <base-ref> to the
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 MANIFEST = ".claude-plugin/marketplace.json"
@@ -105,8 +107,58 @@ def diff_based(base: str, skills: list[Path]) -> list[str]:
     return errors
 
 
+def self_test() -> int:
+    skill = "skills/demo"
+    pkg_path, lock, run = f"{skill}/scripts/package.json", f"{skill}/scripts/package-lock.json", f"{skill}/scripts/run.sh"
+    ci = "jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n      - name: Test\n        run: make\n"
+    pkg = {"name": "demo", "scripts": {"test": "node t.js"}, "dependencies": {"x": "1.0.0"}}
+    base = {CI: ci, pkg_path: json.dumps(pkg), lock: "{}", run: "echo\n", f"{skill}/README.md": "r\n"}
+    cases = [
+        ("action pin bump", None, {CI: ci.replace("@v4", "@v5")}),
+        ("pin bump and step rename", "tooling changed", {CI: ci.replace("@v4", "@v5").replace("Test", "Check")}),
+        ("lockfile bump", None, {lock: '{"lockfileVersion": 3}'}),
+        ("dependency bump", None, {pkg_path: json.dumps({**pkg, "dependencies": {"x": "2.0.0"}})}),
+        ("package.json scripts edited", "code changed", {pkg_path: json.dumps({**pkg, "scripts": {"test": "node u.js"}})}),
+        ("package.json added", "code changed", {f"{skill}/hooks/package.json": json.dumps(pkg)}),
+        ("package.json deleted", "code changed", {pkg_path: None}),
+        ("script edited", "code changed", {run: "echo hi\n"}),
+    ]
+    failures: list[str] = []
+    home = Path.cwd()
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:
+            git("init", "-q")
+            for label, message, edits in [("base", None, base), *cases]:
+                if label != "base":
+                    git("reset", "-q", "--hard")
+                    git("clean", "-qfd")
+                for path, text in edits.items():
+                    if text is None:
+                        Path(path).unlink()
+                        continue
+                    Path(path).parent.mkdir(parents=True, exist_ok=True)
+                    Path(path).write_text(text, encoding="utf-8")
+                git("add", "-A")
+                if label == "base":
+                    git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "base", "--no-verify")
+                    continue
+                errors = diff_based("HEAD", [Path(skill)])
+                if not (errors == [] if message is None else len(errors) == 1 and message in errors[0]):
+                    failures.append(f"{label}: expected {message or 'no error'!r}, got {errors}")
+        finally:
+            os.chdir(home)
+    for failure in failures:
+        print(f"::error::self-test: {failure}")
+    if not failures:
+        print("self-test ok")
+    return 1 if failures else 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     if len(sys.argv) > 2:
         print(__doc__)
         return 2
