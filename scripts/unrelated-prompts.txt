@@ -1,0 +1,5 @@
+explain the difference between a list and a tuple in Python
+write a bash one-liner that counts the lines of every .txt file in a folder
+rename the variable tmp to total in this function and keep its behaviour the same
+convert these column names to snake_case: First Name, Last Name, Date Of Birth
+what does HTTP status 418 mean?

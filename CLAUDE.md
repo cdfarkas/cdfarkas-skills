@@ -41,7 +41,8 @@ no ledger, no row of a real error, invented examples only.
    `skills/<name>/evals/evals.json` with a subagent that has the skill and one that does not,
    in isolated sessions, and grade both with the skill's own `evals/grade.py`. Run each arm
    more than once, on more than one model when possible, and mark a single-run result as such.
-   Check that the skill triggers on its eval prompts and not on unrelated ones.
+   Check that the skill triggers on its eval prompts and not on unrelated ones, with
+   `scripts/check-triggers.py` (a dry run until you add `--yes`).
    Prompts must be what a real person would type. A skill that scores the same as the
    baseline is decoration and does not ship. Keep a skill small and focused, and a change
    the improvement loop proposes is decided by a person (ADR 0003).
@@ -54,6 +55,7 @@ no ledger, no row of a real error, invented examples only.
    `python3 scripts/validate-evals.py`, `python3 scripts/check-docs-sync.py origin/main`,
    `python3 <clone of cdfarkas/repo-checks>/check-adr.py origin/main`,
    `python3 agents/trials/data/bench.py selftest`, `python3 agents/loop.py selftest`,
+   `python3 scripts/check-triggers.py selftest`,
    `python3 agents/loop.py size` (tracked files only, so `git add` a new agent first; it also
    refuses a `.jsonl` file outside `skills/`),
    `bash -n` on every `.sh`, the personal-path grep) before committing; the `windows`

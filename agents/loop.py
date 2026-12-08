@@ -308,6 +308,41 @@ def load_bench(root):
     return bench
 
 
+def workspace(root, prefix):
+    ws = Path(tempfile.mkdtemp(prefix=prefix)).resolve()
+    if ws.is_relative_to(root.resolve()):
+        raise Unusable(f"temporary folder is inside the repository: {ws}")
+    return ws
+
+
+def reply_of(out):
+    """The JSON reply of `--output-format json`, or the last `result` event of `stream-json`."""
+    for raw in [out, *reversed(out.splitlines())]:
+        try:
+            x = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(x, dict) and (raw is out or x.get("type") == "result"):
+            return x
+    return {}
+
+
+def launch(cmd, cwd, prompt, i, cap, env=None):
+    start = time.monotonic()
+    try:
+        p = subprocess.run(cmd, cwd=cwd, input=prompt, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Unusable(f"run {i} not measured, not scored, cost unknown: {e}")
+    seconds = round(time.monotonic() - start, 1)
+    reply = reply_of(p.stdout)
+    cost, subtype = reply.get("total_cost_usd"), reply.get("subtype")
+    cost = cost if type(cost) in (int, float) else None
+    if p.returncode or not reply or reply.get("is_error") or subtype not in (None, "success") or (cost is not None and cost >= cap):
+        raise Unusable(f"run {i} not measured, not scored: claude exit {p.returncode}, subtype {subtype}, "
+                       f"cost {'unknown' if cost is None else cost}, cap {cap:g} USD: {(p.stderr or p.stdout)[-300:]}")
+    return p.stdout, reply, cost, seconds
+
+
 def run(root, candidate, role, runs, model, out, yes, max_budget_usd, claude=None):
     cap = max_budget_usd
     if yes and cap is None:
@@ -329,26 +364,9 @@ def run(root, candidate, role, runs, model, out, yes, max_budget_usd, claude=Non
         return 0
     bench, done = load_bench(root), []
     for i in range(1, runs + 1):
-        ws = Path(tempfile.mkdtemp(prefix="trial-")).resolve()
-        if ws.is_relative_to(root.resolve()):
-            raise Unusable(f"temporary folder is inside the repository: {ws}")
+        ws = workspace(root, "trial-")
         bench.make(ws)
-        start = time.monotonic()
-        try:
-            p = subprocess.run(cmd, cwd=ws, input=PROMPT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_S)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise Unusable(f"run {i} not measured, not scored, cost unknown: {e}")
-        seconds = round(time.monotonic() - start, 1)
-        try:
-            reply = json.loads(p.stdout)
-        except ValueError:
-            reply = None
-        reply = reply if isinstance(reply, dict) else {}
-        cost, subtype = reply.get("total_cost_usd"), reply.get("subtype")
-        cost = cost if type(cost) in (int, float) else None
-        if p.returncode or not reply or reply.get("is_error") or subtype not in (None, "success") or (cost is not None and cost >= cap):
-            raise Unusable(f"run {i} not measured, not scored: claude exit {p.returncode}, subtype {subtype}, "
-                           f"cost {'unknown' if cost is None else cost}, cap {cap:g} USD: {(p.stderr or p.stdout)[-300:]}")
+        _, reply, cost, seconds = launch(cmd, ws, PROMPT, i, cap)
         checks = {f"{t}:{k}": v is True for t, res in bench.grade(ws).items() for k, v in res.items() if k not in ("why", "score")}
         done.append({"checks": checks, "seconds": seconds, "cost_usd": cost, "usage": reply.get("usage"), "model_usage": reply.get("modelUsage"), "workspace": str(ws)})
         out.write_text(json.dumps({"candidate": candidate, "role": str(role) if role else None, "model": model, "runs": done}, ensure_ascii=False, indent=1), encoding="utf-8")
