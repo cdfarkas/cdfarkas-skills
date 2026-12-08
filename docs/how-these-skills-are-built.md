@@ -93,7 +93,7 @@ every skill has `README.md`, `SKILL.md` and `reference.md`, a row in the root ta
 and names its `agents/` and `hooks/` when it ships them — and on a PR it checks the
 diff: a change to a skill's scripts, hooks, agent or `SKILL.md` must touch that skill's
 `README.md` or `reference.md` (a Renovate bump of `package-lock.json` or of a
-`package.json`'s dependency maps alone excepted); a change to the repo tooling must touch `CLAUDE.md` or
+`package.json`'s dependency maps alone excepted); a change to the repo tooling must touch `AGENTS.md` or
 this file (a bump of an action's version alone excepted); a plugin added or removed in
 the marketplace manifest must change the root `README.md`.
 
@@ -107,7 +107,7 @@ checkout is shallow, so the docs check applies only its structural rules there.
 
 ## Agents are tried against the generalist
 
-The same rule holds for an agent: the evidence rule in [`../CLAUDE.md`](../CLAUDE.md)
+The same rule holds for an agent: the evidence rule in [`../AGENTS.md`](../AGENTS.md)
 applies, and the baseline is the generalist, with no role file, on the same task. The
 first trial, [`../agents/trials/data/`](../agents/trials/data/RESULTS.md), gave both arms
 full marks, so it showed no gain and has to be made harder. Where the agents come from and how a
