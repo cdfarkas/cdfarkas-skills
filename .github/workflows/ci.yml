@@ -43,6 +43,7 @@ jobs:
 
       - name: Docs follow the code
         run: |
+          python3 scripts/check-docs-sync.py --self-test
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             python3 scripts/check-docs-sync.py "origin/${{ github.base_ref }}"
           else
@@ -85,6 +86,7 @@ jobs:
 
       - name: Skills, evals and docs validators
         run: |
+          python scripts/check-docs-sync.py --self-test
           python scripts/validate-skills.py
           python scripts/validate-evals.py
           python scripts/check-docs-sync.py

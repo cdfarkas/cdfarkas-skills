@@ -70,7 +70,8 @@ no ledger, no row of a real error, invented examples only.
    excepted) updates this file or
    `docs/how-these-skills-are-built.md`; a plugin added to or removed from the
    marketplace manifest changes the root `README.md` table. `scripts/check-docs-sync.py`
-   enforces it, and always checks that every skill has its three Markdown files, its row
+   enforces it (`--self-test` covers those exceptions, offline), and always checks that
+   every skill has its three Markdown files, its row
    in the root table, and names its `agents/` and `hooks/` when it ships them.
 
 ## Layout of a skill
