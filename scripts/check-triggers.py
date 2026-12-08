@@ -108,7 +108,12 @@ def grade(root, out):
     return 1 if wrong else 0
 
 
+HAIKU_NOTE = "https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496"
+
+
 def run(root, skill, model, runs, out, yes, max_budget_usd, claude=None):
+    if "haiku" in model.lower():
+        raise Unusable(f"{model}: Haiku understates skill triggering; run with the model the skills are used with ({HAIKU_NOTE})")
     cases, cap, skills = prompts(root, skill), max_budget_usd, skills_of(root)
     if yes and cap is None:
         raise Unusable("--yes needs --max-budget-usd")
@@ -238,6 +243,10 @@ def walk(x):
     assert "  eval 1: demo again, é\n" in text and "  unrelated 1: ask the other one\n" in text and "--model stub-1" in text, text
     launch(0, "a", *cap, has="cap 0.5 USD each, 4 USD in all")
     launch(2, "a", "--yes", has="--yes needs --max-budget-usd")
+    for m in ("claude-haiku-5-5", "Claude-HAIKU-x"):
+        call(2, "run", "--skill", "demo", "--model", m, "--runs", 1, "--out", x / "h", has="Haiku understates")
+    assert not (x / "h").exists(), "a refused model must not create the output folder"
+    call(0, "run", "--skill", "demo", "--model", "claude-sonnet-5-5", "--runs", 1, "--out", x / "s", has="model: claude-sonnet-5-5")
     assert not (x / "a").exists() and not log.exists(), "a dry run must not execute"
     call(2, "run", "--skill", "../demo", "--model", "m", "--runs", 1, "--out", x / "a", has="unknown skill")
     text = launch(0, "a", "--yes", *cap, has="total: should load, loaded in 4 of 4 measured runs; should not load, loaded in 0 of 4; not measured: 0 of 8")
