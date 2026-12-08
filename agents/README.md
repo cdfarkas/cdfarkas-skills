@@ -1,7 +1,7 @@
 # Agent trials and improvement loop
 
 The scripts measure. **A person accepts or refuses every change**, even after an `ACCEPT`.
-The evidence rule is in [`../CLAUDE.md`](../CLAUDE.md), section Evidence.
+The evidence rule is in [`../AGENTS.md`](../AGENTS.md), section Evidence.
 Agents start from existing ones and are trialled before being kept: [ADR 0001](../docs/adr/0001-start-from-existing-agents.md).
 
 What an agent file may hold: [ADR 0003](../docs/adr/0003-skills-over-role-agents.md).
@@ -85,7 +85,7 @@ Read in the program of Claude Code 2.1.332, not tested with a real run: the cost
 
 ## Skills
 
-The loop does not launch skill runs: make them as rule 2 of [`../CLAUDE.md`](../CLAUDE.md) says, with the skill, one folder of answers per run, outside `skills/NAME/`.
+The loop does not launch skill runs: make them as rule 2 of [`../AGENTS.md`](../AGENTS.md) says, with the skill, one folder of answers per run, outside `skills/NAME/`.
 Only the trigger check, `scripts/check-triggers.py`, launches skill sessions, with the launcher of `run` (`launch` in `loop.py`). It refuses Haiku models, which understate skill triggering ([evidence](https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496)).
 Leave out a run whose launcher reported a failure: its answers are not a measure.
 

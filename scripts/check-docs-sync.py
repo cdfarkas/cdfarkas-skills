@@ -13,7 +13,7 @@ Diff rules, with <base-ref> (the diff from the merge base with <base-ref> to the
   - a change under skills/<name>/scripts/, hooks/, agents/ or to its SKILL.md also changes
     skills/<name>/README.md or reference.md; a package-lock.json change, or a package.json change
     confined to its dependency maps, is exempt
-  - a change to scripts/*.py or .github/workflows/ci.yml also changes CLAUDE.md or
+  - a change to scripts/*.py or .github/workflows/ci.yml also changes AGENTS.md or
     docs/how-these-skills-are-built.md; an action version bump alone (only `uses:` lines of
     ci.yml edited) is exempt
   - a plugin added to or removed from .claude-plugin/marketplace.json also changes the root README.md
@@ -31,7 +31,7 @@ from pathlib import Path
 MANIFEST = ".claude-plugin/marketplace.json"
 CI = ".github/workflows/ci.yml"
 ROOT_README = Path("README.md")
-TOOLING_DOCS = ("CLAUDE.md", "docs/how-these-skills-are-built.md")
+TOOLING_DOCS = ("AGENTS.md", "docs/how-these-skills-are-built.md")
 CODE_DIRS = ("scripts/", "hooks/", "agents/")
 DEP_KEYS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
 

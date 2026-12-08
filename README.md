@@ -113,7 +113,7 @@ is Claude Code specific.
 3. **Results published, failures included.** `evals/RESULTS.md` carries the method, the
    run date, the scores table, what the baselines got wrong, and every run that did not
    complete, reported as not measured. The evidence rule, for agents too, is in
-   [`CLAUDE.md`](CLAUDE.md).
+   [`AGENTS.md`](AGENTS.md).
 4. **CI on Linux and Windows Git Bash.** Scripts are bash 3.2 compatible, parse under
    both, and the repo is grepped for personal paths on every push.
 
