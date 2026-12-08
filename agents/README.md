@@ -85,7 +85,8 @@ Read in the program of Claude Code 2.1.332, not tested with a real run: the cost
 
 ## Skills
 
-The loop does not launch skill runs, and there is no common launcher: make them as rule 2 of [`../CLAUDE.md`](../CLAUDE.md) says, with the skill, one folder of answers per run, outside `skills/NAME/`.
+The loop does not launch skill runs: make them as rule 2 of [`../CLAUDE.md`](../CLAUDE.md) says, with the skill, one folder of answers per run, outside `skills/NAME/`.
+Only the trigger check, `scripts/check-triggers.py`, launches skill sessions, with the launcher of `run` (`launch` in `loop.py`).
 Leave out a run whose launcher reported a failure: its answers are not a measure.
 
 `scores` grades at least three folders with `skills/NAME/evals/grade.py` and writes the file `gate` reads; what follows `--` goes to the grader (`--org`, `--os`), the same for both files.

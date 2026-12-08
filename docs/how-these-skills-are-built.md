@@ -32,6 +32,18 @@ The method, per skill:
 4. Fix what the run exposes. Rerun.
 5. Commit the prompts, the assertions, the grader and the scores.
 
+The trigger check is `scripts/check-triggers.py`. For one skill, it runs each prompt of
+`evals/evals.json`, which should load the skill, and each invented prompt of
+`scripts/unrelated-prompts.txt`, which should not, several times. Every session starts in a
+new folder that holds the skills of this repository as project skills, with `Skill`, `Read`,
+`Glob` and `Grep` as its only tools, so no command runs. `--setting-sources project` is meant to
+leave your own skills and plugins out: no live run has checked it yet. The grading reads the
+transcript, with no model: the skill is loaded when a `Skill` tool use names it. A run with no
+init event, with the skill missing from the init event's skills, or without a successful
+result is not measured. Without `--yes` it prints the sessions it would launch and runs
+nothing; CI runs only its self-test, on invented transcripts. It sends the first prompt of a
+case only, without the case's fixtures.
+
 The baseline matters more than the score. A skill that scores 7/7 where an agent
 without it also scores 7/7 is decoration. What justifies a skill is the gap. Keep
 each skill small and focused: in SkillsBench (arXiv 2602.12670), focused skills with

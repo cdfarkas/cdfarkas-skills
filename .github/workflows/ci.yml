@@ -39,6 +39,7 @@ jobs:
         run: |
           python3 agents/trials/data/bench.py selftest
           python3 agents/loop.py selftest
+          python3 scripts/check-triggers.py selftest
           python3 agents/loop.py size
 
       - name: Docs follow the code
@@ -82,6 +83,7 @@ jobs:
         run: |
           python agents/trials/data/bench.py selftest
           python agents/loop.py selftest
+          python scripts/check-triggers.py selftest
           python agents/loop.py size
 
       - name: Skills, evals and docs validators
