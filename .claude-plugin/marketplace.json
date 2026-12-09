@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Agent skills that ship with the evidence they work: prompts, assertions and before/after scores.",
-    "version": "0.8.2"
+    "version": "0.9.0"
   },
   "plugins": [
     {
@@ -143,6 +143,15 @@
       "skills": ["./skills/fr-dpia"],
       "category": "compliance",
       "homepage": "https://github.com/cdfarkas/cdfarkas-skills/tree/main/skills/fr-dpia"
+    },
+    {
+      "name": "data-architecture-review",
+      "description": "Review the data and access architecture of a repo that stores personal data, before real data exists: baseline checks that block until they hold (authentication, server-side or database authorisation, tested isolation, tested restore, no personal data in logs), decisions to take now (ownership unit, controller / processor, audit log, retention and erasure, per-owner keys, data location, DPIA, breach response), what is cheap later, and a PostgreSQL pack; each status cites the repo's file:line and recorded decisions are never overridden.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/data-architecture-review"],
+      "category": "compliance",
+      "homepage": "https://github.com/cdfarkas/cdfarkas-skills/tree/main/skills/data-architecture-review"
     }
   ]
 }

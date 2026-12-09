@@ -1,0 +1,29 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id       String    @id @default(cuid())
+  name     String
+  users    User[]
+  invoices Invoice[]
+}
+
+model User {
+  id        String  @id @default(cuid())
+  email     String  @unique
+  name      String
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+  isAdmin   Boolean @default(false)
+}
+
+model Invoice {
+  id         String  @id @default(cuid())
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id])
+  clientName String
+  clientIban String
+  amount     Int
+}
