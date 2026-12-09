@@ -28,7 +28,9 @@ The checks live in `checks.tsv` (id, tier, technology, name, sources, why, searc
 patterns); technology packs in `references/`. Three tiers:
 
 - **Tier 1, baseline**: must hold before any user touches the system, even an alpha on
-  fake data. Missing or partial is a **blocker**, never a suggestion.
+  fake data. Missing or partial is a **blocker**, never a suggestion, once the repo serves
+  users (an entry point, a login route or a user table) or holds real data; before that the
+  table marks it `not yet`.
 - **Tier 2, decide now**: costly to change once real data exists. A `2+` check (breach
   response) is tier 2 while data is fake and tier 1 once real data is stored.
 - **Tier 3, cheap later**: listed so they are not built early.
@@ -43,11 +45,14 @@ bash <skill-dir>/scripts/data-architecture-review.sh inventory [--root DIR] [--r
 Pass `--real-data` when the person says real personal data is already stored. The output
 starts with the detected stacks: `pack <stack>` means read `references/<stack>.md` and its
 checks are added; `stack <name>: no pack, generic checks only` must be said in the answer.
+Stacks come from manifests, schemas, migrations, compose and CI files, never from ignore
+files or docs. `serves users:` says whether a tier 1 gap blocks now.
 Then the decision docs, then one block per check: `why:`, `source:`, `doc` and `code` hits
 as `file:line: text`, `fact` lines the script derived (row security bypass, tenant id from
 the request, no restore step, no down migration, retention without a purge mechanism,
 personal fields no decision doc names), `log-pii`, `client`, `analytics`, `handoff`, and a
-`signal:`. The tier 3 list closes it. Line formats: [reference.md](reference.md).
+`signal:`. Doc hits come ADRs first; for a tier 1 check, doc prose only supports: the
+control exists when code or config shows it. The tier 3 list closes it. Line formats: [reference.md](reference.md).
 
 ## 2. Read before judging
 
@@ -60,7 +65,7 @@ missing or not decided.
 
 | Tier | Statuses |
 |---|---|
-| 1 | `in place` (cite the line that shows it), `partial`, `missing`, `n/a` (with the reason in the note) |
+| 1 | `in place` (cite the code or config line that shows it; a doc line alone is refused), `partial`, `missing`, `n/a` (with the reason in the note) |
 | 2 | `decided` (a decision doc records it: cite that line), `partly decided` (recorded in part, built with no recorded decision, or doc and code disagree), `not decided`, `n/a` |
 
 A `fact` line is a finding for its check unless a decision doc accepts it with a reason.
@@ -82,7 +87,8 @@ Both live in the cdfarkas-skills marketplace; name them even when they are not i
 ## 5. Answer
 
 1. One line: the root, the stacks and packs, the decision docs read, real data or not.
-2. **Blockers** first: every tier 1 check `missing` or `partial`, with the repo's
+2. **Blockers** first (or `not yet` when nothing serves users and no real data is stored):
+   every tier 1 check `missing` or `partial`, with the repo's
    file:line, what has to exist, and the source section.
 3. Then tier 2, costliest to change late first: what is not decided or in conflict, why it
    costs more once data is stored (the `why:` line), the file:line, the source.
@@ -99,7 +105,8 @@ Each row is `id<TAB>status<TAB>evidence<TAB>note`: evidence is comma-separated `
 references or `-`; the note is `-`, a short remark, or `conflict: <source section>`.
 `table` refuses a check that is not active, a missing or duplicated row, a status outside
 the tier's list, a file or line that does not exist, `decided` without a decision-doc line,
-`in place` / `partial` / `partly decided` without any line, and `n/a` without a reason: it
+`in place` without a code or config line, `partial` / `partly decided` without any line, and
+`n/a` without a reason: it
 prints `table: line N: <reason>` and exits 2. Fix the row, never the rule.
 
 Answer in the person's language; the table stays as printed.
@@ -107,7 +114,9 @@ Answer in the person's language; the table stays as printed.
 ## What not to do
 
 - Never write that the project is compliant, "conforme" or GDPR-ready.
-- Never soften a tier 1 gap into advice: it is a blocker.
+- Never soften a tier 1 gap into advice: it is a blocker, or `not yet` only when the table
+  says so. A pack check that refines a generic one (`refines` column) is listed under it in
+  the blocker line, not counted twice.
 - Never mark a tier 2 check `decided` from code alone: code shows what was built, not what
   was decided.
 - Never push an isolation or key scheme as a must (a database per tenant, per-owner keys):

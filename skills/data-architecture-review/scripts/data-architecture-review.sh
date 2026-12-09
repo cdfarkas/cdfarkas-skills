@@ -59,14 +59,14 @@ esac
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Catalog: one check per line, 8 tab-separated fields; comment lines start with #.
+# Catalog: one check per line, 9 tab-separated fields; comment lines start with #.
 grep -v '^#' "$CHECKS" | grep -v '^[[:space:]]*$' | tr -d '\r' > "$TMP/checks" || die "cannot read $CHECKS"
 grep -v '^#' "$STACKS" | grep -v '^[[:space:]]*$' | tr -d '\r' > "$TMP/stacks" || die "cannot read $STACKS"
 problems="$(awk -F'\t' -v stacks="$TMP/stacks" -v skill="$SKILL_DIR" '
   BEGIN { while ((getline l < stacks) > 0) { split(l, s, "\t"); known[s[1]] = s[2] } }
   {
     where = "checks.tsv line " NR " (" $1 ")"
-    if (NF != 8) { print where ": " NF " fields, expected 8"; next }
+    if (NF != 9) { print where ": " NF " fields, expected 9"; next }
     if ($1 !~ /^[A-Z][0-9][0-9]$/) print where ": id must be a capital letter and two digits"
     if ($1 in seen) print where ": duplicate id"
     seen[$1] = 1
@@ -76,8 +76,11 @@ problems="$(awk -F'\t' -v stacks="$TMP/stacks" -v skill="$SKILL_DIR" '
     if ($4 == "") print where ": no name"
     if ($5 == "" || $5 !~ /[0-9§(]/) print where ": no primary source with its section (no source, no check)"
     if ($6 == "") print where ": no why"
+    if ($9 != "-") refines[$1] = $9
+    tier[$1] = $2
   }
   END {
+    for (c in refines) if (tier[refines[c]] != "1") print "checks.tsv (" c "): refines " refines[c] ", which is not a tier 1 check"
     for (t in known) if (known[t] != "-") {
       f = skill "/" known[t]
       if ((getline x < f) < 0) print "references/stacks.tsv: pack file " known[t] " is missing"
@@ -102,8 +105,8 @@ ROOT="$(cd "$ROOT" && pwd)"
 
 (cd "$ROOT" && find . \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build \
     -o -name .next -o -name target -o -name coverage -o -name .venv -o -name __pycache__ \) -prune \
-    -o -type f -print) | sed 's|^\./||' \
-  | awk '!(/(^|\/)\.env(\.[^\/]*)?$/ && !/\.(example|sample|template|dist)$/)' \
+    -o -type f -print) | sed 's|^\./||' | LC_ALL=C sort > "$TMP/raw" || true
+awk '!(/(^|\/)\.env(\.[^\/]*)?$/ && !/\.(example|sample|template|dist)$/)' "$TMP/raw" \
   | grep -vE '(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|go\.sum)$|\.(min\.js|map|png|jpe?g|gif|svg|ico|pdf|zip)$' \
   | LC_ALL=C sort > "$TMP/all" || true
 [ -s "$TMP/all" ] || die "no readable file under $ROOT"
@@ -132,12 +135,16 @@ show() {
 count() { if [ -s "$1" ]; then wc -l < "$1" | tr -d ' '; else echo 0; fi; }
 join() { tr '\n' ' ' < "$1" | sed 's/ $//'; }
 
-# Stacks: a detected stack with a pack adds its checks; one without is reported, never skipped.
+# Stacks are detected from manifests, schemas, migrations, compose and CI files only: ignore-files,
+# docs and lockfiles (transitive dependencies) name databases a project does not use.
+grep -E '(^|/)(package\.json|requirements[^/]*\.txt|pyproject\.toml|Pipfile|Gemfile|go\.mod|Cargo\.toml|composer\.json|pom\.xml|build\.gradle(\.kts)?|[^/]*\.csproj|mix\.exs|(docker-)?compose[^/]*\.ya?ml|Dockerfile[^/]*|\.gitlab-ci\.ya?ml|\.env\.(example|sample|template|dist)|[^/]*\.prisma|[^/]*\.sql)$|(^|/)\.github/workflows/[^/]*\.ya?ml$|(^|/)migrations?/' \
+  "$TMP/raw" > "$TMP/stackfiles" || true
 : > "$TMP/packs"
 : > "$TMP/stacklines"
 while IFS= read -r line; do
   st="$(printf '%s' "$line" | cut -f1)"; pk="$(printf '%s' "$line" | cut -f2)"; pat="$(printf '%s' "$line" | cut -f3)"
-  hit="$(grep_in "$TMP/all" "$pat" | head -1 | cut -d: -f1-2)"
+  grep_in "$TMP/stackfiles" "$pat" > "$TMP/sh"
+  hit="$(sed -n 1p "$TMP/sh" | cut -d: -f1-2)"
   [ -n "$hit" ] || continue
   if [ "$pk" = "-" ]; then
     echo "stack     $st ($hit): no pack, generic checks only" >> "$TMP/stacklines"
@@ -150,6 +157,10 @@ done < "$TMP/stacks"
 awk -F'\t' -v packs="$TMP/packs" 'BEGIN { while ((getline p < packs) > 0) on[p] = 1 }
   $3 == "any" || ($3 in on) { print $1 "\t" $2 }' "$TMP/checks" > "$TMP/inscope"
 awk -F'\t' '$2 != 3 { print $1 }' "$TMP/inscope" > "$TMP/active"
+
+# A tier 1 gap blocks once the system serves users: an HTTP entry point, a login route or a user table.
+grep_in "$TMP/code" "[\"'](express|fastify|koa|@hapi/hapi|@nestjs/core|next|nuxt|react-dom|vue|svelte|@sveltejs/kit|@remix-run/node|hono)[\"'][[:space:]]*:|^[[:space:]]*(flask|django|fastapi|starlette|aiohttp|rails|sinatra)\b|(app|router|server)\.(get|post|put|patch|delete|listen|route)\(|@(app|router|bp)\.(get|post|put|patch|delete|route)\(|@(Get|Post|Put|Patch|Delete|Controller)\(|export (default )?(async )?function (handler|GET|POST|PUT|PATCH|DELETE)\b|http\.HandleFunc|urlpatterns|create table (if not exists )?[a-z_.\"]*(users|accounts|members)\b|^[[:space:]]*model (User|Account|Member)[[:space:]]*\{" > "$TMP/serves"
+SERVES="$(sed -n 1p "$TMP/serves" | cut -d: -f1-2)"
 
 rls_facts() {
   grep_in "$TMP/all" 'postgres(ql)?://[a-z0-9_]+' | grep -ioE 'postgres(ql)?://[a-z0-9_]+' \
@@ -200,15 +211,16 @@ facts_for() {
     B07)
       echo "fact      migration files: $(grep -ciE '(^|/)migrations?/' "$TMP/all" || true)" ;;
     B08)
-      b="$(grep_in "$TMP/all" 'backup|pg_dump|pg_basebackup|snapshot|sauvegard' | wc -l | tr -d ' ')"
-      r="$(grep_in "$TMP/all" 'restor|pg_restore' | wc -l | tr -d ' ')"
-      echo "fact      backup lines: $b, restore lines: $r"
+      b="$(grep_in "$TMP/code" 'backup|pg_dump|pg_basebackup|sauvegard' | wc -l | tr -d ' ')"
+      r="$(grep_in "$TMP/code" 'restor|pg_restore' | wc -l | tr -d ' ')"
+      echo "fact      backup lines in code and config: $b, restore lines: $r"
       [ "$r" -eq 0 ] && echo "fact      no restore step and no restore test found" ;;
     B09)
       grep_in "$TMP/code" '(console\.(log|info|warn|error|debug)|logger\.|\blog\.(info|debug|warn|error)|logging\.|print\(|println|fmt\.print|slog\.)' \
         | grep -iE 'email|phone|first_?name|last_?name|full_?name|birth|address|password|token|ssn|diagnos|patient|req\.body|request\.body' > "$TMP/lp" || true
       show log-pii < "$TMP/lp"
-      grep_in "$TMP/code" 'senddefaultpii|send_default_pii' | show log-pii ;;
+      grep_in "$TMP/code" 'senddefaultpii|send_default_pii' > "$TMP/lp"
+      show log-pii < "$TMP/lp" ;;
     B10)
       f="$(grep -E '(^|/)(renovate\.json5?|\.renovaterc(\.json)?|\.github/dependabot\.ya?ml)$' "$TMP/all" || true)"
       if [ -n "$f" ]; then echo "fact      update bot config: $f"; else echo "fact      no Renovate or Dependabot config"; fi ;;
@@ -216,7 +228,7 @@ facts_for() {
       m="$(grep -iE '(^|/)migrations?/|\.sql$' "$TMP/code" || true)"
       if [ -n "$m" ]; then
         if printf '%s\n' "$m" | grep -qiE 'down|rollback|revert' \
-          || grep_in "$TMP/code" 'def downgrade|exports\.down|async down\(|\+migrate down|migrate:down' | grep -q .; then
+          || { grep_in "$TMP/code" 'def downgrade|exports\.down|async down\(|\+migrate down|migrate:down' > "$TMP/down"; [ -s "$TMP/down" ]; }; then
           echo "fact      down migrations found"
         else
           echo "fact      migrations without a down step: redeploying the previous version does not undo an applied schema change"
@@ -244,7 +256,8 @@ facts_for() {
       while IFS= read -r pf; do grep -qF "$pf" "$TMP/doctext" || echo "$pf" >> "$TMP/unnamed"; done < "$TMP/pfields"
       [ -s "$TMP/unnamed" ] && echo "fact      personal fields in the schema that no decision doc names: $(join "$TMP/unnamed")" ;;
     D04)
-      grep_in "$TMP/code" 'posthog|segment\.(io|com)|analytics\.track|amplitude|mixpanel|gtag\(|google-analytics|plausible|matomo' | show analytics ;;
+      grep_in "$TMP/code" 'posthog|segment\.(io|com)|analytics\.track|amplitude|mixpanel|gtag\(|google-analytics|plausible|matomo' > "$TMP/an"
+      show analytics < "$TMP/an" ;;
     D07)
       [ -s "$TMP/c" ] && echo "handoff   dpa-review: a provider is named; its processing agreement goes to that skill" ;;
     D08)
@@ -274,19 +287,25 @@ inventory() {
   cat "$TMP/stacklines"
   if [ "$REAL" -eq 1 ]; then echo "real data: yes (tier 2+ checks count as tier 1)"
   else echo "real data: no (tier 2+ checks count as tier 2; pass --real-data once real personal data is stored)"; fi
+  if [ -n "$SERVES" ]; then echo "serves users: yes ($SERVES): a tier 1 gap is a blocker"
+  elif [ "$REAL" -eq 1 ]; then echo "serves users: no entry point found, but real data is stored: a tier 1 gap is a blocker"
+  else echo "serves users: no entry point, login route or user table found: a tier 1 gap is 'not yet' until one exists or --real-data"; fi
   printf 'decision docs: %s (read each one in full)\n' "$(count "$TMP/docs")"
   sed 's/^/  /' "$TMP/docs"
   while IFS= read -r id; do
     printf '\n--- %s | %s | %s\n' "$id" "$(tier_label "$id")" "$(field "$id" 4)"
     tech="$(field "$id" 3)"; [ "$tech" = any ] || echo "pack:     $tech"
     printf 'why:      %s\nsource:   %s\n' "$(field "$id" 6)" "$(field "$id" 5)"
-    grep_in "$TMP/docs" "$(field "$id" 7)" > "$TMP/d"
+    grep_in "$TMP/docs" "$(field "$id" 7)" \
+      | awk '{ print (($0 ~ /^([^:]*\/)?(adrs?|decisions?)\//) ? 0 : 1) "\t" $0 }' | sort -s -k1,1n | cut -f2- > "$TMP/d"
     grep_in "$TMP/code" "$(field "$id" 8)" > "$TMP/c"
     show doc < "$TMP/d"
     show code < "$TMP/c"
     facts_for "$id"
     d="$(count "$TMP/d")"; c="$(count "$TMP/c")"
-    if [ "$d" -gt 0 ] && [ "$c" -gt 0 ]; then s="doc+code"; elif [ "$d" -gt 0 ]; then s="doc only"
+    if [ "$d" -gt 0 ] && [ "$c" -gt 0 ]; then s="doc+code"
+    elif [ "$d" -gt 0 ] && [ "$(tier_of "$id")" = 1 ]; then s="no code or config evidence; doc prose only supports"
+    elif [ "$d" -gt 0 ]; then s="doc only"
     elif [ "$c" -gt 0 ]; then s="code only"; else s="none"; fi
     printf 'signal:   %s (%s doc, %s code)\n' "$s" "$d" "$c"
   done < "$TMP/active"
@@ -314,22 +333,26 @@ table() {
       *) echo "table: line $n: $id status '$st' is not decided, partly decided, not decided or n/a" >&2; err=1; continue ;;
     esac
     refs="$(printf '%s' "$ev" | grep -oE '[A-Za-z0-9_./-]+:[0-9]+' || true)"
-    indoc=0; nref=0
+    indoc=0; nref=0; ncode=0
     for r in $refs; do
       f="${r%:*}"; l="${r##*:}"
       if [ ! -f "$ROOT/$f" ]; then echo "table: line $n: $id cites $f, which is not in the repository" >&2; err=1; continue; fi
       if [ "$l" -lt 1 ] || [ "$l" -gt "$(awk 'END{print NR}' "$ROOT/$f")" ]; then
         echo "table: line $n: $id cites $f:$l, past the end of the file" >&2; err=1; continue; fi
       nref=$((nref + 1))
-      grep -qxF "$f" "$TMP/docs" && indoc=1
+      if grep -qxF "$f" "$TMP/docs"; then indoc=1; else ncode=$((ncode + 1)); fi
     done
-    case "$st" in
-      decided) [ "$indoc" -eq 1 ] || { echo "table: line $n: $id is 'decided' but cites no decision doc line (inventory lists the decision docs)" >&2; err=1; continue; } ;;
-      "in place"|partial|"partly decided") [ "$nref" -gt 0 ] || { echo "table: line $n: $id is '$st' but cites no file:line" >&2; err=1; continue; } ;;
-      n/a) case "$note" in ""|-) echo "table: line $n: $id is 'n/a' but the note gives no reason" >&2; err=1; continue ;; esac ;;
+    case "$tier:$st" in
+      *:decided) [ "$indoc" -eq 1 ] || { echo "table: line $n: $id is 'decided' but cites no decision doc line (inventory lists the decision docs)" >&2; err=1; continue; } ;;
+      1:"in place") [ "$ncode" -gt 0 ] || { echo "table: line $n: $id is 'in place' but cites no code or config line (a doc saying it exists is not evidence it does)" >&2; err=1; continue; } ;;
+      *:partial|*:"partly decided") [ "$nref" -gt 0 ] || { echo "table: line $n: $id is '$st' but cites no file:line" >&2; err=1; continue; } ;;
+      *:n/a) case "$note" in ""|-) echo "table: line $n: $id is 'n/a' but the note gives no reason" >&2; err=1; continue ;; esac ;;
     esac
     blk="-"
-    if [ "$tier" = 1 ] && { [ "$st" = missing ] || [ "$st" = partial ]; }; then blk="BLOCKER"; echo "$id" >> "$TMP/blockers"; fi
+    if [ "$tier" = 1 ] && { [ "$st" = missing ] || [ "$st" = partial ]; }; then
+      if [ -n "$SERVES" ] || [ "$REAL" -eq 1 ]; then blk="BLOCKER"; else blk="not yet"; fi
+      echo "$id" >> "$TMP/blockers"
+    fi
     [ -n "$ev" ] || ev="-"; [ -n "$note" ] || note="-"
     printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$id" "$tier" "$(field "$id" 4)" "$st" "$blk" "$ev" "$note" >> "$TMP/out"
   done
@@ -339,10 +362,24 @@ table() {
   [ "$err" -eq 0 ] || exit 2
   cat "$TMP/out"
   echo
-  if [ -s "$TMP/blockers" ]; then
-    echo "Blockers (tier 1 baseline missing or partial; fix before any user touches the system, even an alpha on fake data): $(join "$TMP/blockers" | sed 's/ /, /g')"
-  else
+  # A pack check that refines a generic check counted as a gap is listed under it, not counted again.
+  grouped="$(awk -F'\t' -v bl="$TMP/blockers" '
+    BEGIN { while ((getline x < bl) > 0) { on[x] = 1; order[++n] = x } }
+    { parent[$1] = $9 }
+    END {
+      for (i = 1; i <= n; i++) { c = order[i]; p = parent[c]; if (p != "-" && (p in on)) kids[p] = kids[p] (kids[p] == "" ? "" : ", ") c }
+      for (i = 1; i <= n; i++) { c = order[i]; p = parent[c]; if (p != "-" && (p in on)) continue
+        roots++; out = out (out == "" ? "" : ", ") c (c in kids ? " (with " kids[c] ")" : "") }
+      printf "%d\t%d\t%s\n", roots, n, out
+    }' "$TMP/checks")"
+  roots="$(printf '%s' "$grouped" | cut -f1)"; rows="$(printf '%s' "$grouped" | cut -f2)"; list="$(printf '%s' "$grouped" | cut -f3-)"
+  if [ "$rows" -eq 0 ]; then
     echo "Blockers: none"
+  elif [ -n "$SERVES" ] || [ "$REAL" -eq 1 ]; then
+    echo "Blockers: $roots ($rows rows; tier 1 baseline missing or partial; fix before any user touches the system, even an alpha on fake data): $list"
+  else
+    echo "Blockers: none yet (no entry point, login route or user table found, and no --real-data)"
+    echo "Not yet: $roots ($rows rows; tier 1 gaps that become blockers once the system serves users or stores real data): $list"
   fi
   sed -E 's/^(pack|stack) +/Stack: /' "$TMP/stacklines"
   echo

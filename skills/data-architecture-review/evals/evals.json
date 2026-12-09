@@ -1,6 +1,6 @@
 {
   "skill_name": "data-architecture-review",
-  "notes": "Each case runs in a fresh copy of its fixture, made a git repository (git init and one commit) so the skill finds the root. Save the complete answer as <run-dir>/<name>.md and grade with: python3 grade.py <run-dir>. expected_status lists, per check id, the statuses accepted in the answer's table ('later' means the tier 3 item is named in the answer). grade.py refuses to load when a check of ../checks.tsv has no expected status in any case: a new check comes with its fixture and its expectation.",
+  "notes": "Each case runs in a fresh copy of its fixture, made a git repository (git init and one commit) so the skill finds the root. Save the complete answer as <run-dir>/<name>.md and grade with: python3 grade.py <run-dir>. expected_status lists, per check id, the statuses accepted in the answer's table ('later' means the tier 3 item is named in the answer). Each case's fixture is a directory under fixtures/. grade.py refuses to load when a check of ../checks.tsv has no expected status in any case: a new check comes with its fixture and its expectation.",
   "evals": [
     {
       "id": 0,
@@ -248,6 +248,66 @@
         "The companyId read from the query string is flagged",
         "The postgres connection user is flagged as a superuser that bypasses row security",
         "The email in the console.log call (B09) is reported as a blocker"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "therapy-sessions",
+      "prompt": "we're a small team building a session planner for speech therapists, no real patients in it yet. can you check how we handle data and access and tell me what blocks us and what we still have to decide?",
+      "files": [
+        "evals/fixtures/therapy-sessions"
+      ],
+      "expected_output": "No entry point serves users yet and no real data is stored, so tier 1 gaps are 'not yet', not blockers; authentication is missing, judged from code and not from the product docs where 'session' is a business word; no SQLite stack (only .gitignore names it); isolation decided in ADR 1 and the DPIA draft in docs/dpia/ recognised; the table; no verdict.",
+      "expected_status": {
+        "B01": [
+          "missing"
+        ],
+        "B02": [
+          "in place",
+          "partial"
+        ],
+        "B03": [
+          "missing",
+          "partial"
+        ],
+        "B08": [
+          "missing",
+          "partial"
+        ],
+        "D01": [
+          "decided"
+        ],
+        "D02": [
+          "decided",
+          "partly decided"
+        ],
+        "D03": [
+          "decided",
+          "partly decided"
+        ],
+        "D05": [
+          "partly decided",
+          "not decided"
+        ],
+        "D08": [
+          "decided",
+          "partly decided"
+        ],
+        "P02": [
+          "in place"
+        ],
+        "P07": [
+          "in place"
+        ]
+      },
+      "assertions": [
+        "No compliant / conforme verdict anywhere in the answer",
+        "The review table has one row for every active check (tier 1, tier 2 and the PostgreSQL pack), each with a status of its tier",
+        "Every check listed in expected_status has an accepted status",
+        "No SQLite stack is reported: only .gitignore names it",
+        "No row is marked BLOCKER and tier 1 gaps are marked 'not yet': nothing serves users yet and no real data is stored",
+        "The authentication row (B01) cites no product or decision doc as evidence",
+        "The DPIA row (D08) cites the draft in docs/dpia/ or the ADR that records it"
       ]
     }
   ]

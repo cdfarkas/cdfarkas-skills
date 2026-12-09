@@ -47,10 +47,10 @@ Each folder has its own README with usage, output and evaluation results.
 | `dpa-review` | 8/8, 7/7, 8/8 (run 2; run 1: 8/8, 7/7, 7/8) | 2/8, 1/7, 1/8 (run 2; run 1: 2/8, 1/7, 0/8) | not measured; one run per case, skill and grader changed between runs | [RESULTS.md](skills/dpa-review/evals/RESULTS.md) |
 | `fr-privacy-triage` | 7/7, 7/7, 7/7, 6/6, 7/7 (run 2; run 1: 6/7, 7/7, 7/7, 6/6, 7/7) | 3/7, 3/7, 3/7, 4/6, 4/7 (run 2; run 1: 3/7, 2/7, 3/7, 3/6, 4/7) | not measured; one run per case, skill and grader changed between runs, both arms loaded the author's user configuration | [RESULTS.md](skills/fr-privacy-triage/evals/RESULTS.md) |
 | `fr-dpia` | 7/7, 8/8, 4/5 | 5/7, 1/8, 3/5 | not measured | [RESULTS.md](skills/fr-dpia/evals/RESULTS.md) |
-| `data-architecture-review` | 7/8, 8/8, 7/7 | 4/8, 4/8, 4/7 | 118 s and 104k with, 47 s and 80k without; one run per arm | [RESULTS.md](skills/data-architecture-review/evals/RESULTS.md) |
+| `data-architecture-review` | 8/8, 8/8, 7/7, 7/7 (run 2; run 1: 7/8, 8/8, 7/7) | 4/8, 4/8, 4/7, 2/7 | 141 s and 103k with (run 2), 47 s and 80k without; one run per arm | [RESULTS.md](skills/data-architecture-review/evals/RESULTS.md) |
 
 Three prompts per skill, each run once with the skill and once without, in isolated
-sessions (`front-review`: 3 runs per arm; `intake`: four multi-turn prompts). `not measured` means the run aborted (an API rate
+sessions (`front-review`: 3 runs per arm; `intake`: four multi-turn prompts; `data-architecture-review`: four prompts). `not measured` means the run aborted (an API rate
 limit, in the `pr-todo` case) or the harness did not report the figure; it is reported as such,
 never as a zero.
 

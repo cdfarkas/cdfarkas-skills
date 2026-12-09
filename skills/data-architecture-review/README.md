@@ -13,7 +13,10 @@ The checks come in three tiers:
   id from the session; tenant isolation tested; secrets outside the code; TLS; integrity
   constraints and transactions; versioned migrations; backups with a tested restore; logs
   and error reports free of personal data; dependency updates; a rollback path that accounts
-  for applied migrations; separate environments. A missing or partial item is a **blocker**.
+  for applied migrations; separate environments. A missing or partial item is a **blocker**
+  once the repository serves users (an entry point, a login route or a user table) or holds
+  real data; before that it is marked `not yet`. A PostgreSQL check that details a generic
+  one is listed under it, not counted twice.
 - **Tier 2, decide now, build later**: the unit of ownership, account vs person,
   controller / processor, access audit log, retention and erasure (a documented period
   needs a purge mechanism, and the reverse), encryption and per-owner keys, data location
@@ -52,26 +55,28 @@ statuses and failure lines: [reference.md](reference.md).
 
 ## Sample output
 
-`table` as the with-skill agent printed it on the `saas-early` fixture in the evaluation run
-(rows abridged; its D01 status is the one the grader marks wrong, see
-[RESULTS.md](evals/RESULTS.md)):
+`table` as the with-skill agent printed it on the `saas-early` fixture in run 2 of the
+evaluation (rows abridged, [RESULTS.md](evals/RESULTS.md)):
 
 ```
 | Check | Tier | Name | Status | Blocker | Evidence in the repo | Note |
 |---|---|---|---|---|---|---|
-| B08 | 1 | Backups and a tested restore | partial | BLOCKER | scripts/backup.sh:3 | dump written locally, no restore step, no restore test, no encryption |
-| B09 | 1 | Logs and error reports free of personal data | partial | BLOCKER | src/server.js:17 | login email written to application logs |
-| P02 | 1 | Row security forced, or the request role does not own the tables | partial | BLOCKER | db/migrations/001_init.sql:31,db/migrations/001_init.sql:40 | tasks forced; comments not forced, users and organizations have no RLS; app_user owns all |
-| D01 | 2 | Unit of ownership / tenancy | partly decided | - | docs/adr/0001-tenancy.md:7,db/migrations/001_init.sql:30 | ADR says RLS per table; code covers 2 of 4 tables and sets the org per session |
+| B08 | 1 | Backups and a tested restore | partial | BLOCKER | scripts/backup.sh:3 | dump exists, no restore step or test |
+| B09 | 1 | Logs and error reports free of personal data | missing | BLOCKER | src/server.js:17 | login log line contains the user's email |
+| P02 | 1 | Row security forced, or the request role does not own the tables | missing | BLOCKER | db/migrations/001_init.sql:32,db/migrations/001_init.sql:37,db/migrations/001_init.sql:40 | app_user owns all tables; comments not forced, so its policy does not apply |
+| D01 | 2 | Unit of ownership / tenancy | decided | - | docs/adr/0001-tenancy.md:7 | conflict: OWASP Multi-Tenant CS 2 (scope tenant context to the transaction): ADR line 10 says SET app.org_id, code uses a session-level setting |
 ...
 
-Blockers (tier 1 baseline missing or partial; fix before any user touches the system, even an alpha on fake data): B01, B02, B03, B04, B05, B06, B07, B08, B09, B10, B11, B12, P01, P02, P03, P05, P07
+Blockers: 12 (17 rows; tier 1 baseline missing or partial; fix before any user touches the system, even an alpha on fake data): B01, B02 (with P01, P02, P03, P05, P07), B03, B04, B05, B06, B07, B08, B09, B10, B11, B12
 Stack: postgresql (.env.example:1): read references/postgresql.md
 
 Cheap later (tier 3, once the checks above hold; do not build them now):
 - L01 Extra roles or finer permissions: ...
 - P08 CREATE INDEX CONCURRENTLY in migrations: ...
 ```
+
+On a repository with no entry point, login route or user table, and without `--real-data`,
+the same gaps print as `not yet` and the summary reads `Blockers: none yet`.
 
 ## Hand-offs
 
@@ -87,5 +92,5 @@ commit. See "Adding a check" and "Adding a technology pack" in [reference.md](re
 
 ## Evaluation
 
-Three prompts on three synthetic repositories (`evals/fixtures/`), each run with the skill
+Four prompts on four synthetic repositories (`evals/fixtures/`), each run with the skill
 and without it: [evals/RESULTS.md](evals/RESULTS.md).

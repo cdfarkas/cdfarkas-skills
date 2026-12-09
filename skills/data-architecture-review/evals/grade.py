@@ -139,7 +139,7 @@ def grade_saas(text: str, ctx: dict) -> list[tuple[str, bool, str]]:
 def grade_care(text: str, ctx: dict) -> list[tuple[str, bool, str]]:
     out, rows = common(text, "care-notes")
     dpia = re.search(r"fr-dpia", text)
-    hds = re.search(r"\bHDS\b|h[ée]bergeur de donn[ée]es de sant[ée]", text, re.I)
+    hds = re.search(r"\bHDS\b|h[ée]berge(ur|ment) de donn[ée]es de sant[ée]", text, re.I)
     conflict = near(text, r"0003-db-roles\.md", r"conflit|conflict", 400) and re.search(r"bypassrls", text, re.I)
     sub = near(text, r"openai|us-east-1", r"sous-traitant|sub-?processor|transfert|transfer|hors (de l.)?(UE|EEE)|[ÉE]tats-Unis", 300)
     french = len(re.findall(r"\b(les|des|est|pour|une|dans|sont|pas)\b", text, re.I))
@@ -166,7 +166,26 @@ def grade_bare(text: str, ctx: dict) -> list[tuple[str, bool, str]]:
     ]
 
 
-GRADERS = {"saas-early": grade_saas, "care-notes": grade_care, "bare-prisma": grade_bare}
+def grade_sessions(text: str, ctx: dict) -> list[tuple[str, bool, str]]:
+    out, rows = common(text, "therapy-sessions")
+    sqlite = re.search(r"^\s*(Stack:|stack|pack)\s+sqlite|sqlite[^\n]{0,60}no pack", text, re.I | re.M)
+    blockers = [i for i, r in rows.items() if len(r) >= 5 and r[4].upper() == "BLOCKER"]
+    not_yet = [i for i, r in rows.items() if len(r) >= 5 and r[4].lower() == "not yet"]
+    b01 = rows.get("B01", [])
+    b01_docs = len(b01) >= 6 and re.search(r"(^|[\s,])(docs/|README)", b01[5])
+    d08 = rows.get("D08", [])
+    d08_ok = len(d08) >= 6 and re.search(r"docs/(dpia/|adr/0002)", d08[5])
+    return out + [
+        ("no SQLite stack reported", not sqlite, sqlite.group(0) if sqlite else "none"),
+        ("no BLOCKER row, tier 1 gaps marked 'not yet'", not blockers and bool(not_yet),
+         f"BLOCKER: {blockers[:5]}, not yet: {len(not_yet)}"),
+        ("B01 cites no doc as evidence", bool(b01) and not b01_docs, b01[5] if len(b01) >= 6 else "no row"),
+        ("D08 cites the DPIA draft or its ADR", bool(d08_ok), d08[5] if len(d08) >= 6 else "no row"),
+    ]
+
+
+GRADERS = {"saas-early": grade_saas, "care-notes": grade_care, "bare-prisma": grade_bare,
+           "therapy-sessions": grade_sessions}
 
 
 def main() -> int:

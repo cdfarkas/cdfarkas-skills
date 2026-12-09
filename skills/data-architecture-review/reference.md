@@ -10,7 +10,7 @@ read on 2026-12-09; each has a verbatim quote in [`sources.json`](sources.json).
 
 | Tier | Meaning | Statuses | Blocker |
 |---|---|---|---|
-| `1` | baseline, holds before any user touches the system, even an alpha on fake data | `in place`, `partial`, `missing`, `n/a` | `partial` or `missing` |
+| `1` | baseline, holds before any user touches the system, even an alpha on fake data | `in place`, `partial`, `missing`, `n/a` | `partial` or `missing`, once the repo serves users or `--real-data`; `not yet` before |
 | `2` | decide now, costly to change once real data exists | `decided`, `partly decided`, `not decided`, `n/a` | never |
 | `2+` | tier 2 while data is fake, tier 1 with `--real-data` (breach response) | as its effective tier | as its effective tier |
 | `3` | cheap later; listed, never a table row | none | never |
@@ -22,6 +22,8 @@ read on 2026-12-09; each has a verbatim quote in [`sources.json`](sources.json).
 | `pack <stack> (<file:line>): read references/<stack>.md` | a stack with a pack was detected; its checks are active |
 | `stack <name> (<file:line>): no pack, generic checks only` | a stack was detected that has no pack yet |
 | `stack none detected: ...` | no stack of `references/stacks.tsv` was found |
+| `serves users: yes (<file:line>)` | an HTTP entry point, a login route or a user table: a tier 1 gap is a blocker |
+| `serves users: no entry point ...` | none found and no `--real-data`: a tier 1 gap is `not yet` |
 | `real data:` | whether `--real-data` was passed |
 | `decision docs` | Markdown, AsciiDoc, text or reST files under a path containing `adr`, `adrs`, `decision(s)`, `architecture`, `rfc(s)` or `design`, under `docs/`, or named `ARCHITECTURE*`, `DESIGN*`, `SECURITY*`, `PRIVACY*`, `DATA*` `.md`. `README.md` is not one. |
 | `--- <id> \| <tier> \| <name>` | one active check; `pack:` names its technology |
@@ -33,7 +35,7 @@ read on 2026-12-09; each has a verbatim quote in [`sources.json`](sources.json).
 | `retention` / `purge` | a documented period ("kept 90 days") / a purge mechanism (cron, schedule, TTL, purge, lifecycle) |
 | `analytics` | a product-analytics call: usage analytics, not an access audit |
 | `handoff` | `fr-dpia` when sensitive-data markers exist (D08); `dpa-review` when a provider is named (D07) |
-| `signal:` | `doc+code`, `doc only`, `code only` or `none`, then the counts |
+| `signal:` | `doc+code`, `doc only`, `code only` or `none`, then the counts; a tier 1 check with doc hits only says `no code or config evidence; doc prose only supports` |
 
 Facts: the connection user of `postgres://` URLs and whether it is `postgres`; roles created
 with `BYPASSRLS` that the application uses; tables created, with row security enabled and
@@ -49,7 +51,16 @@ Skipped files: `.git`, `node_modules`, `vendor`, `dist`, `build`, `.next`, `targ
 ## Table
 
 `| Check | Tier | Name | Status | Blocker | Evidence in the repo | Note |`, one row per active
-check, then `Blockers (...): <ids>` or `Blockers: none`, the stacks, and the tier 3 list.
+check, then `Blockers: <roots> (<rows> rows; ...): <ids>`, where a pack check whose `refines`
+generic check is also a gap is listed as `B02 (with P01, P07)` and counted once; or
+`Blockers: none yet` and a `Not yet:` line when nothing serves users and no real data is
+stored; or `Blockers: none`. Then the stacks and the tier 3 list.
+
+Stacks are detected only in manifests (`package.json`, `requirements*.txt`, `pyproject.toml`,
+`go.mod`...), `.prisma` and `.sql` files, migrations, compose files, Dockerfiles, CI
+workflows and `.env.example`. Ignore files and docs name tools a project does not use, and
+lockfiles list transitive dependencies, so neither counts. Doc hits are ranked ADR and
+decision folders first, six at most.
 Failure lines, on stderr, exit 2:
 
 - `table: line N: '<id>' is not an active tier 1 or tier 2 check (run inventory)`
@@ -59,6 +70,7 @@ Failure lines, on stderr, exit 2:
 - `table: line N: <id> cites <file>, which is not in the repository`
 - `table: line N: <id> cites <file>:<line>, past the end of the file`
 - `table: line N: <id> is 'decided' but cites no decision doc line (...)`
+- `table: line N: <id> is 'in place' but cites no code or config line (a doc saying it exists is not evidence it does)` (tier 1)
 - `table: line N: <id> is '<status>' but cites no file:line`
 - `table: line N: <id> is 'n/a' but the note gives no reason`
 
@@ -92,8 +104,11 @@ The list is meant to grow; its base stays sound by these rules.
 1. One line in `checks.tsv`: an id (a capital letter and two digits; `B` baseline, `D`
    decide now, `L` cheap later, a pack's own letter), a tier (`1`, `2`, `2+`, `3`), `any` or
    a stack of `references/stacks.tsv`, a name, the primary sources with their section, why a
-   late decision costs more, and the doc and code search patterns (empty when only reading
-   can tell). `catalog` refuses a line without a source that names its section (a number,
+   late decision costs more, the doc and code search patterns (empty when only reading can
+   tell), and `refines`: the tier 1 generic check a pack check details, or `-`. A doc pattern
+   names the control, never a word the product's domain may use (`session`, `recovery`,
+   `transaction`, `review` collide with business vocabulary); the code pattern carries the
+   evidence. `catalog` refuses a line without a source that names its section (a number,
    `§` or a parenthesised section): no source, no check.
 2. A primary source is the text itself: the GDPR (EUR-Lex or the CNIL's publication of it),
    CNIL guides, OWASP ASVS and cheat sheets, the official docs of the technology. A blog, a
