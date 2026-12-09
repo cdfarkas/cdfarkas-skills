@@ -1,0 +1,7 @@
+# stack	pack	detect_pattern
+postgresql	references/postgresql.md	postgres(ql)?://|provider[[:space:]]*=[[:space:]]*\"postgresql\"|psycopg|asyncpg|\"pg\":|row level security|plpgsql|create policy
+mysql	-	mysql://|mysql2|pymysql|mariadb
+mongodb	-	mongodb(\+srv)?://|mongoose|pymongo
+sqlite	-	sqlite
+graphql	-	graphql
+redis	-	redis://|ioredis

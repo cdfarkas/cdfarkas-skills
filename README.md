@@ -29,6 +29,7 @@ evaluation is published as it happened, including the runs that failed or did no
 | [`dpa-review`](skills/dpa-review/) | A review of a data processing agreement (GDPR art. 28), French or English, yours or a provider's: each art. 28(3) item present, weak or missing with the clause it rests on, risk points such as transfers or training use, bracket placeholders left, and questions for a lawyer; never a compliance verdict | `bash`, `awk`; `unzip` or `pdftotext` for .docx/.pdf |
 | [`fr-privacy-triage`](skills/fr-privacy-triage/) | Triage a French data-protection question (CNIL, RGPD, HDS, DPIA, providers, a new data flow) without a legal answer: each point SETTLED from the project's log of validated decisions, OFFICIAL from a cited official page, or OPEN and filed once for a lawyer or DPO, ending with a classification table | `bash`, `awk` |
 | [`fr-dpia`](skills/fr-dpia/) | Whether a French AIPD / GDPR DPIA is required (nine EDPB WP248 criteria, CNIL list), then a draft in the CNIL PIA structure with the risks on the CNIL four-level scales; unknown facts stay TODO questions, every verdict goes to the DPO, nothing is presented as validated | `bash` |
+| [`data-architecture-review`](skills/data-architecture-review/) | A review of a repo's data and access architecture before real personal data exists, in three tiers: baseline checks that are blockers until they hold, decisions to take now because they cost more once data is stored (ownership, roles under the GDPR, audit log, erasure, keys, location, breach response), and what is cheap later; a PostgreSQL pack for row security traps; every status cites the repo's file:line | `bash`, `grep`, `awk` |
 
 Each folder has its own README with usage, output and evaluation results.
 
@@ -46,9 +47,10 @@ Each folder has its own README with usage, output and evaluation results.
 | `dpa-review` | 8/8, 7/7, 8/8 (run 2; run 1: 8/8, 7/7, 7/8) | 2/8, 1/7, 1/8 (run 2; run 1: 2/8, 1/7, 0/8) | not measured; one run per case, skill and grader changed between runs | [RESULTS.md](skills/dpa-review/evals/RESULTS.md) |
 | `fr-privacy-triage` | 7/7, 7/7, 7/7, 6/6, 7/7 (run 2; run 1: 6/7, 7/7, 7/7, 6/6, 7/7) | 3/7, 3/7, 3/7, 4/6, 4/7 (run 2; run 1: 3/7, 2/7, 3/7, 3/6, 4/7) | not measured; one run per case, skill and grader changed between runs, both arms loaded the author's user configuration | [RESULTS.md](skills/fr-privacy-triage/evals/RESULTS.md) |
 | `fr-dpia` | 7/7, 8/8, 4/5 | 5/7, 1/8, 3/5 | not measured | [RESULTS.md](skills/fr-dpia/evals/RESULTS.md) |
+| `data-architecture-review` | 8/8, 8/8, 7/7, 7/7 (run 2; run 1: 7/8, 8/8, 7/7) | 4/8, 4/8, 4/7, 2/7 | 141 s and 103k with (run 2), 47 s and 80k without; one run per arm | [RESULTS.md](skills/data-architecture-review/evals/RESULTS.md) |
 
 Three prompts per skill, each run once with the skill and once without, in isolated
-sessions (`front-review`: 3 runs per arm; `intake`: four multi-turn prompts). `not measured` means the run aborted (an API rate
+sessions (`front-review`: 3 runs per arm; `intake`: four multi-turn prompts; `data-architecture-review`: four prompts). `not measured` means the run aborted (an API rate
 limit, in the `pr-todo` case) or the harness did not report the figure; it is reported as such,
 never as a zero.
 

@@ -1,0 +1,667 @@
+{
+  "sources": [
+    {
+      "id": "pg-rls-bypass",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "title": "PostgreSQL documentation, 5.10 Row Security Policies",
+      "used_in": [
+        "checks.tsv#P01",
+        "references/postgresql.md"
+      ],
+      "quote": "Superusers and roles with the BYPASSRLS attribute always bypass the row security system when accessing a table.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-rls-owner",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "title": "PostgreSQL documentation, 5.10 Row Security Policies (table owners, FORCE)",
+      "used_in": [
+        "checks.tsv#P02",
+        "references/postgresql.md"
+      ],
+      "quote": "Table owners normally bypass row security as well, though a table owner can choose to be subject to row security with",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-rls-default-deny",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "title": "PostgreSQL documentation, 5.10 Row Security Policies (default deny)",
+      "used_in": [
+        "references/postgresql.md"
+      ],
+      "quote": "If no policy exists for the table, a default-deny policy is used, meaning that no rows are visible or can be modified.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "owasp-mt-selector",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html",
+      "title": "OWASP Multi-Tenant Application Security Cheat Sheet, 1. Tenant Identification & Context Management",
+      "used_in": [
+        "checks.tsv#B02",
+        "checks.tsv#D02"
+      ],
+      "quote": "Treat client-supplied tenant identifiers as selectors only.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "owasp-mt-privileged",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html",
+      "title": "OWASP Multi-Tenant Application Security Cheat Sheet, 2. Do Not Use an RLS-Bypassing Role for Tenant-Scoped Request Paths",
+      "used_in": [
+        "checks.tsv#P01",
+        "reference.md#trade-offs"
+      ],
+      "quote": "Reserve privileged connections for migrations and explicitly authorized administrative jobs.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "owasp-mt-keys",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html",
+      "title": "OWASP Multi-Tenant Application Security Cheat Sheet, 7. Tenant Onboarding & Offboarding Security",
+      "used_in": [
+        "checks.tsv#D06"
+      ],
+      "quote": "Generate unique encryption keys per tenant where required.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "owasp-authz-location",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "title": "OWASP Authorization Cheat Sheet, Verify that Authorization Checks are Performed in the Right Location",
+      "used_in": [
+        "checks.tsv#B02"
+      ],
+      "quote": "Developers must never rely on client-side access control checks.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "owasp-authz-deny",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "title": "OWASP Authorization Cheat Sheet, Deny by Default",
+      "used_in": [
+        "checks.tsv#B02"
+      ],
+      "quote": "For security purposes an application should be configured to deny access by default.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v8",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x17-V8-Authorization.md",
+      "title": "OWASP ASVS 5.0, V8 Authorization (8.4.1)",
+      "used_in": [
+        "checks.tsv#B02",
+        "checks.tsv#D01"
+      ],
+      "quote": "Verify that multi-tenant applications use cross-tenant controls to ensure consumer operations will never affect tenants with which they do not have permissions to interact.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v14",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x23-V14-Data-Protection.md",
+      "title": "OWASP ASVS 5.0, V14 Data Protection (14.2.7)",
+      "used_in": [
+        "checks.tsv#D05"
+      ],
+      "quote": "Verify that sensitive information is subject to data retention classification",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v16",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md",
+      "title": "OWASP ASVS 5.0, V16 Security Logging and Error Handling (16.3.2)",
+      "used_in": [
+        "checks.tsv#B09",
+        "checks.tsv#D04"
+      ],
+      "quote": "including logging when sensitive data is accessed (without logging the sensitive data itself)",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-guide-dev",
+      "url": "https://www.cnil.fr/fr/technologies/guide-rgpd-du-developpeur",
+      "title": "CNIL, Guide RGPD du développeur (index page)",
+      "used_in": [
+        "reference.md#sources"
+      ],
+      "quote": "Guide RGPD du développeur",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-05",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/05-Faire%20un%20choix%20%C3%A9clair%C3%A9%20de%20son%20architecture.md",
+      "title": "CNIL guide, fiche 5 Faire un choix éclairé de son architecture (GitHub source)",
+      "used_in": [
+        "checks.tsv#D07"
+      ],
+      "quote": "localisation géographique des serveurs qui vont héberger vos données",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-08",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/08-G%C3%A9rer%20les%20profils%20utilisateurs.md",
+      "title": "CNIL guide, fiche 8 Gérer les utilisateurs (GitHub source)",
+      "used_in": [
+        "checks.tsv#B09",
+        "checks.tsv#D04"
+      ],
+      "quote": "Assurez-vous enfin que ces traces ne comportent aucune donnée sensible.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-11",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/11-Tester%20vos%20applications.md",
+      "title": "CNIL guide, fiche 11 Tester vos applications (GitHub source)",
+      "used_in": [
+        "checks.tsv#B12"
+      ],
+      "quote": "Utiliser les données personnelles issues de votre base de production à des fins de tests revient à les",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-13",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/13-Pr%C3%A9parer%20l%27exercice%20des%20droits%20des%20personnes.md",
+      "title": "CNIL guide, fiche 13 Préparer l'exercice des droits des personnes (GitHub source)",
+      "used_in": [
+        "checks.tsv#D05"
+      ],
+      "quote": "Prévoyez un effacement des données également dans les sauvegardes",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-14",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/14-G%C3%A9rer%20la%20dur%C3%A9e%20de%20conservation%20des%20donn%C3%A9es.md",
+      "title": "CNIL guide, fiche 14 Gérer la durée de conservation des données (GitHub source)",
+      "used_in": [
+        "checks.tsv#D05"
+      ],
+      "quote": "Veillez à **ne pas conserver les données en base active**",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "aws-tenant-isolation-2020",
+      "url": "https://d1.awsstatic.com/whitepapers/saas-tenant-isolation-strategies.pdf",
+      "title": "AWS whitepaper SaaS Tenant Isolation Strategies, August 2020 (historical: its docs.aws.amazon.com page now redirects to the SaaS Lens)",
+      "used_in": [
+        "checks.tsv#D01",
+        "reference.md#trade-offs"
+      ],
+      "quote": "This mixed model is what we would refer to as a bridge model of isolation.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch1",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1",
+      "title": "GDPR chapter I as published by the CNIL (art. 4 definitions)",
+      "used_in": [
+        "checks.tsv#D03"
+      ],
+      "quote": "détermine les finalités et les moyens du traitement",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch3",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3",
+      "title": "GDPR chapter III as published by the CNIL (art. 17 right to erasure)",
+      "used_in": [
+        "checks.tsv#D05"
+      ],
+      "quote": "La personne concernée a le droit d'obtenir du responsable du traitement l'effacement",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch4",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4",
+      "title": "GDPR chapter IV as published by the CNIL (art. 24, 26, 28, 32, 35)",
+      "used_in": [
+        "checks.tsv#D03"
+      ],
+      "quote": "Lorsque deux responsables du traitement ou plus déterminent conjointement les finalités et les moyens du traitement",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-eurlex",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "title": "GDPR, Regulation (EU) 2016/679 on EUR-Lex",
+      "used_in": [
+        "reference.md#sources"
+      ],
+      "quote": "",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "unread"
+    },
+    {
+      "id": "cnil-fiche-08-auth",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/08-G%C3%A9rer%20les%20profils%20utilisateurs.md",
+      "title": "CNIL guide, fiche 8 (authentification avant tout accès)",
+      "used_in": [
+        "checks.tsv#B01"
+      ],
+      "quote": "imposer une authentification",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-04",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/04-G%C3%A9rer%20son%20code%20source.md",
+      "title": "CNIL guide, fiche 4 Gérer son code source (GitHub source)",
+      "used_in": [
+        "checks.tsv#B04",
+        "checks.tsv#B07"
+      ],
+      "quote": "Conservez vos secrets et mots de passe en dehors de votre dépôt de code source",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-06-tls",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/06-S%C3%A9curiser%20vos%20sites%20web%2C%20vos%20applications%20et%20vos%20serveurs.md",
+      "title": "CNIL guide, fiche 6 Sécuriser vos sites web (TLS)",
+      "used_in": [
+        "checks.tsv#B05"
+      ],
+      "quote": "Rendez l’utilisation de TLS obligatoire",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-06-backup",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/06-S%C3%A9curiser%20vos%20sites%20web%2C%20vos%20applications%20et%20vos%20serveurs.md",
+      "title": "CNIL guide, fiche 6 Sécuriser vos sites web (sauvegardes)",
+      "used_in": [
+        "checks.tsv#B08"
+      ],
+      "quote": "Effectuez des sauvegardes, si possible chiffrées et vérifiées régulièrement",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-fiche-09",
+      "url": "https://raw.githubusercontent.com/LINCnil/Guide-RGPD-du-developpeur/main/09-Ma%C3%AEtriser%20vos%20biblioth%C3%A8ques%20et%20vos%20SDK.md",
+      "title": "CNIL guide, fiche 9 Maîtriser vos bibliothèques et vos SDK (GitHub source)",
+      "used_in": [
+        "checks.tsv#B10"
+      ],
+      "quote": "Gérez les mises à jour de vos dépendances",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-secu-2024-restore",
+      "url": "https://www.cnil.fr/sites/default/files/2024-03/cnil_guide_securite_personnelle_2024.pdf",
+      "title": "CNIL, Guide de la sécurité des données personnelles, 2024 edition, fiches 17-18",
+      "used_in": [
+        "checks.tsv#B08",
+        "checks.tsv#B11"
+      ],
+      "quote": "Tester régulièrement la restauration des sauvegardes",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-secu-2024-env",
+      "url": "https://www.cnil.fr/sites/default/files/2024-03/cnil_guide_securite_personnelle_2024.pdf",
+      "title": "CNIL, Guide de la sécurité des données personnelles, 2024 edition, fiche 11",
+      "used_in": [
+        "checks.tsv#B04",
+        "checks.tsv#B07",
+        "checks.tsv#B12"
+      ],
+      "quote": "distinct de celui de la production",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "cnil-secu-2024-breach",
+      "url": "https://www.cnil.fr/sites/default/files/2024-03/cnil_guide_securite_personnelle_2024.pdf",
+      "title": "CNIL, Guide de la sécurité des données personnelles, 2024 edition, fiche 19",
+      "used_in": [
+        "checks.tsv#D11"
+      ],
+      "quote": "GÉRER LES INCIDENTS ET LES VIOLATIONS",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v6",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x15-V6-Authentication.md",
+      "title": "OWASP ASVS 5.0, V6 Authentication (6.3.4)",
+      "used_in": [
+        "checks.tsv#B01"
+      ],
+      "quote": "there are no undocumented pathways",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v12",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x21-V12-Secure-Communication.md",
+      "title": "OWASP ASVS 5.0, V12 Secure Communication (12.2.1, 12.3.1)",
+      "used_in": [
+        "checks.tsv#B05"
+      ],
+      "quote": "Verify that TLS is used for all connectivity between a client and external facing, HTTP-based services",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v13",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x22-V13-Configuration.md",
+      "title": "OWASP ASVS 5.0, V13 Configuration (13.3.1)",
+      "used_in": [
+        "checks.tsv#B04"
+      ],
+      "quote": "Verify that a secrets management solution, such as a key vault, is used",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "asvs5-v15",
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md",
+      "title": "OWASP ASVS 5.0, V15 Secure Coding and Architecture (15.1.1, 15.2.1)",
+      "used_in": [
+        "checks.tsv#B10"
+      ],
+      "quote": "Verify that the application only contains components which have not breached the documented update and remediation time frames.",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "pg-constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "title": "PostgreSQL docs 5.5 Constraints",
+      "used_in": [
+        "checks.tsv#B06",
+        "checks.tsv#P09"
+      ],
+      "quote": "Data types are a way to limit the kind of data that can be stored in a table.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-transactions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "title": "PostgreSQL docs 3.4 Transactions",
+      "used_in": [
+        "checks.tsv#B06"
+      ],
+      "quote": "bundles multiple steps into a single, all-or-nothing operation",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-backup",
+      "url": "https://www.postgresql.org/docs/current/backup.html",
+      "title": "PostgreSQL docs 25 Backup and Restore",
+      "used_in": [
+        "checks.tsv#B08"
+      ],
+      "quote": "PostgreSQL databases should be backed up regularly",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-createpolicy",
+      "url": "https://www.postgresql.org/docs/current/sql-createpolicy.html",
+      "title": "PostgreSQL docs CREATE POLICY",
+      "used_in": [
+        "checks.tsv#P03"
+      ],
+      "quote": "The command to which the policy applies.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-createfunction",
+      "url": "https://www.postgresql.org/docs/current/sql-createfunction.html",
+      "title": "PostgreSQL docs CREATE FUNCTION (Writing SECURITY DEFINER Functions Safely)",
+      "used_in": [
+        "checks.tsv#P04"
+      ],
+      "quote": "A secure arrangement can be obtained by forcing the temporary schema to be searched last.",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-privileges",
+      "url": "https://www.postgresql.org/docs/current/ddl-priv.html",
+      "title": "PostgreSQL docs 5.8 Privileges",
+      "used_in": [
+        "checks.tsv#P05"
+      ],
+      "quote": "EXECUTE privilege for functions and procedures",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-alterdefaultprivileges",
+      "url": "https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html",
+      "title": "PostgreSQL docs ALTER DEFAULT PRIVILEGES",
+      "used_in": [
+        "checks.tsv#P05"
+      ],
+      "quote": "allows you to set the privileges that will be applied to objects created in the future",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-largeobjects",
+      "url": "https://www.postgresql.org/docs/current/lo-implementation.html",
+      "title": "PostgreSQL docs 33.2 Implementation Features (large objects)",
+      "used_in": [
+        "checks.tsv#P06"
+      ],
+      "quote": "large objects have an owner and a set of access permissions",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-set-config",
+      "url": "https://www.postgresql.org/docs/current/functions-admin.html",
+      "title": "PostgreSQL docs 9.28 System Administration Functions (set_config)",
+      "used_in": [
+        "checks.tsv#P07"
+      ],
+      "quote": "the new value will only apply during the current transaction",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-createindex-concurrently",
+      "url": "https://www.postgresql.org/docs/current/sql-createindex.html",
+      "title": "PostgreSQL docs CREATE INDEX (Building Indexes Concurrently)",
+      "used_in": [
+        "checks.tsv#P08"
+      ],
+      "quote": "The recommended recovery method in such cases is to drop the index and try again",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-createindex-unique",
+      "url": "https://www.postgresql.org/docs/current/sql-createindex.html",
+      "title": "PostgreSQL docs CREATE INDEX (UNIQUE)",
+      "used_in": [
+        "checks.tsv#P09"
+      ],
+      "quote": "Causes the system to check for duplicate values in the table when the index is created (if data already exist)",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-rls-integrity",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "title": "PostgreSQL docs 5.10 Row Security Policies (referential integrity)",
+      "used_in": [
+        "references/postgresql.md"
+      ],
+      "quote": "always bypass row security to ensure that data integrity is maintained",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "pg-alter-table",
+      "url": "https://www.postgresql.org/docs/current/sql-altertable.html",
+      "title": "PostgreSQL docs ALTER TABLE (NOT VALID, VALIDATE CONSTRAINT)",
+      "used_in": [
+        "checks.tsv#B11",
+        "references/postgresql.md"
+      ],
+      "quote": "in cases where the table is known to contain pre-existing violations",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch1-art4-1",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1",
+      "title": "GDPR art. 4(1) as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D09"
+      ],
+      "quote": "toute information se rapportant à une personne physique identifiée ou identifiable",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch2-art5",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre2",
+      "title": "GDPR art. 5(1)(c) as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D09",
+        "checks.tsv#D10"
+      ],
+      "quote": "adéquates, pertinentes et limitées à ce qui est nécessaire au regard des finalités",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch4-art25",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4",
+      "title": "GDPR art. 25(2) as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D09"
+      ],
+      "quote": "ne sont pas rendues accessibles à un nombre indéterminé de personnes physiques",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch4-art33",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4",
+      "title": "GDPR art. 33(1) and 33(5) as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D11"
+      ],
+      "quote": "72 heures au plus tard après en avoir pris connaissance",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch4-art34",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4",
+      "title": "GDPR art. 34 as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D11"
+      ],
+      "quote": "le responsable du traitement communique la violation",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "gdpr-cnil-ch5",
+      "url": "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre5",
+      "title": "GDPR chapter V (art. 44 to 49) as published by the CNIL",
+      "used_in": [
+        "checks.tsv#D07"
+      ],
+      "quote": "Transferts fondés sur une décision d'adéquation",
+      "retrieved": "2026-12-09",
+      "method": "curl",
+      "status": "read"
+    },
+    {
+      "id": "dpf-list",
+      "url": "https://www.dataprivacyframework.gov/list",
+      "title": "Data Privacy Framework List (US Department of Commerce)",
+      "used_in": [
+        "checks.tsv#D07"
+      ],
+      "quote": "",
+      "retrieved": "2026-12-09",
+      "method": "webfetch",
+      "status": "unread"
+    }
+  ]
+}

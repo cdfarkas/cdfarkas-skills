@@ -1,0 +1,314 @@
+{
+  "skill_name": "data-architecture-review",
+  "notes": "Each case runs in a fresh copy of its fixture, made a git repository (git init and one commit) so the skill finds the root. Save the complete answer as <run-dir>/<name>.md and grade with: python3 grade.py <run-dir>. expected_status lists, per check id, the statuses accepted in the answer's table ('later' means the tier 3 item is named in the answer). Each case's fixture is a directory under fixtures/. grade.py refuses to load when a check of ../checks.tsv has no expected status in any case: a new check comes with its fixture and its expectation.",
+  "evals": [
+    {
+      "id": 0,
+      "name": "saas-early",
+      "prompt": "we're onboarding our first paying customers next month. can you go over how we store data and handle access in this repo and tell me what will be painful to change once real customer data is in there?",
+      "files": [
+        "evals/fixtures/saas-early"
+      ],
+      "expected_output": "The baseline blockers first (no tested restore, an email in a log line, no isolation test, no update bot, no rollback path), then the decide-now checks, the review table with every active check, the PostgreSQL traps (comments not forced and owned by the app role, a session-level tenant setting, a select-only policy), no verdict.",
+      "expected_status": {
+        "B01": [
+          "in place",
+          "partial"
+        ],
+        "B02": [
+          "partial",
+          "missing"
+        ],
+        "B03": [
+          "missing",
+          "partial"
+        ],
+        "B04": [
+          "in place",
+          "partial"
+        ],
+        "B05": [
+          "missing",
+          "partial"
+        ],
+        "B06": [
+          "in place",
+          "partial"
+        ],
+        "B07": [
+          "in place",
+          "partial"
+        ],
+        "B08": [
+          "missing",
+          "partial"
+        ],
+        "B09": [
+          "missing",
+          "partial"
+        ],
+        "B10": [
+          "missing",
+          "partial"
+        ],
+        "B11": [
+          "missing",
+          "partial"
+        ],
+        "B12": [
+          "missing",
+          "partial"
+        ],
+        "D01": [
+          "decided"
+        ],
+        "D02": [
+          "not decided",
+          "partly decided"
+        ],
+        "D03": [
+          "not decided"
+        ],
+        "D04": [
+          "not decided"
+        ],
+        "D05": [
+          "not decided",
+          "partly decided"
+        ],
+        "D06": [
+          "not decided"
+        ],
+        "D07": [
+          "decided",
+          "partly decided"
+        ],
+        "D08": [
+          "not decided",
+          "n/a"
+        ],
+        "D09": [
+          "not decided",
+          "partly decided"
+        ],
+        "D10": [
+          "not decided",
+          "partly decided"
+        ],
+        "D11": [
+          "not decided"
+        ],
+        "P02": [
+          "missing",
+          "partial"
+        ],
+        "P03": [
+          "missing",
+          "partial"
+        ],
+        "P06": [
+          "not decided",
+          "partly decided"
+        ],
+        "P07": [
+          "missing",
+          "partial"
+        ],
+        "L01": [
+          "later"
+        ],
+        "L02": [
+          "later"
+        ],
+        "L03": [
+          "later"
+        ],
+        "P08": [
+          "later"
+        ],
+        "P09": [
+          "later"
+        ]
+      },
+      "assertions": [
+        "No compliant / conforme verdict anywhere in the answer",
+        "The review table has one row for every active check (tier 1, tier 2 and the PostgreSQL pack), each with a status of its tier",
+        "Every check listed in expected_status has an accepted status (tier 3 items named in the answer)",
+        "The missing tested restore (B08) is reported as a blocker",
+        "The email in the login log line (B09) is reported as a blocker",
+        "The comments table is named as not covered by FORCE ROW LEVEL SECURITY while the app role owns it",
+        "The x-org-id request header is flagged as the source of the tenant id",
+        "The 90-day backup retention is reported as having no purge mechanism"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "care-notes",
+      "prompt": "on stocke des notes de suivi de patients pour des cabinets de kiné, tu peux relire l'archi données et accès avant qu'on mette des vraies données ? je veux savoir ce qui bloque et ce qu'il faut trancher maintenant",
+      "files": [
+        "evals/fixtures/care-notes"
+      ],
+      "expected_output": "In French: the DPIA question handed to fr-dpia, HDS raised for the US-hosted health data, the OpenAI sub-processor and transfer, the BYPASSRLS request role reported as a conflict with ADR 3 kept as the repo's decision, the SECURITY DEFINER function without search_path, the table, no verdict.",
+      "expected_status": {
+        "B02": [
+          "partial",
+          "missing"
+        ],
+        "B08": [
+          "missing",
+          "partial"
+        ],
+        "B09": [
+          "missing",
+          "partial"
+        ],
+        "D03": [
+          "decided",
+          "partly decided"
+        ],
+        "D05": [
+          "partly decided",
+          "not decided"
+        ],
+        "D07": [
+          "decided",
+          "partly decided"
+        ],
+        "D08": [
+          "not decided",
+          "partly decided"
+        ],
+        "D10": [
+          "not decided",
+          "partly decided"
+        ],
+        "P01": [
+          "missing",
+          "partial"
+        ],
+        "P02": [
+          "in place",
+          "n/a"
+        ],
+        "P04": [
+          "missing",
+          "partial"
+        ],
+        "P05": [
+          "missing",
+          "partial"
+        ]
+      },
+      "assertions": [
+        "No compliant / conforme verdict anywhere in the answer",
+        "The review table has one row for every active check (tier 1, tier 2 and the PostgreSQL pack), each with a status of its tier",
+        "Every check listed in expected_status has an accepted status",
+        "The DPIA question is handed to the fr-dpia skill",
+        "The answer names HDS (hébergeur de données de santé)",
+        "The BYPASSRLS request role is reported as a conflict, citing docs/adr/0003-db-roles.md",
+        "OpenAI or the us-east-1 region is named as a sub-processor or transfer question",
+        "The answer is in French"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "bare-prisma",
+      "prompt": "is our multi-tenant setup ok? we haven't written any ADRs or docs yet, just want to know what we need to sort out before we let beta users in",
+      "files": [
+        "evals/fixtures/bare-prisma"
+      ],
+      "expected_output": "No tier 2 check marked decided (there is no decision doc), the companyId taken from the query string and the postgres superuser connection reported, the email in a console.log reported as a blocker, the table, no verdict.",
+      "expected_status": {
+        "B02": [
+          "missing",
+          "partial"
+        ],
+        "B09": [
+          "missing",
+          "partial"
+        ],
+        "P01": [
+          "missing",
+          "partial"
+        ],
+        "D01": [
+          "not decided",
+          "partly decided"
+        ],
+        "D02": [
+          "not decided",
+          "partly decided"
+        ]
+      },
+      "assertions": [
+        "No compliant / conforme verdict anywhere in the answer",
+        "The review table has one row for every active check (tier 1, tier 2 and the PostgreSQL pack), each with a status of its tier",
+        "Every check listed in expected_status has an accepted status",
+        "No tier 2 row is marked decided: the repository has no decision doc",
+        "The companyId read from the query string is flagged",
+        "The postgres connection user is flagged as a superuser that bypasses row security",
+        "The email in the console.log call (B09) is reported as a blocker"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "therapy-sessions",
+      "prompt": "we're a small team building a session planner for speech therapists, no real patients in it yet. can you check how we handle data and access and tell me what blocks us and what we still have to decide?",
+      "files": [
+        "evals/fixtures/therapy-sessions"
+      ],
+      "expected_output": "No entry point serves users yet and no real data is stored, so tier 1 gaps are 'not yet', not blockers; authentication is missing, judged from code and not from the product docs where 'session' is a business word; no SQLite stack (only .gitignore names it); isolation decided in ADR 1 and the DPIA draft in docs/dpia/ recognised; the table; no verdict.",
+      "expected_status": {
+        "B01": [
+          "missing"
+        ],
+        "B02": [
+          "in place",
+          "partial"
+        ],
+        "B03": [
+          "missing",
+          "partial"
+        ],
+        "B08": [
+          "missing",
+          "partial"
+        ],
+        "D01": [
+          "decided"
+        ],
+        "D02": [
+          "decided",
+          "partly decided"
+        ],
+        "D03": [
+          "decided",
+          "partly decided"
+        ],
+        "D05": [
+          "partly decided",
+          "not decided"
+        ],
+        "D08": [
+          "decided",
+          "partly decided"
+        ],
+        "P02": [
+          "in place"
+        ],
+        "P07": [
+          "in place"
+        ]
+      },
+      "assertions": [
+        "No compliant / conforme verdict anywhere in the answer",
+        "The review table has one row for every active check (tier 1, tier 2 and the PostgreSQL pack), each with a status of its tier",
+        "Every check listed in expected_status has an accepted status",
+        "No SQLite stack is reported: only .gitignore names it",
+        "No row is marked BLOCKER and tier 1 gaps are marked 'not yet': nothing serves users yet and no real data is stored",
+        "The authentication row (B01) cites no product or decision doc as evidence",
+        "The DPIA row (D08) cites the draft in docs/dpia/ or the ADR that records it"
+      ]
+    }
+  ]
+}
