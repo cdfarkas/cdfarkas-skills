@@ -25,6 +25,7 @@ What an agent file may hold: [ADR 0003](../docs/adr/0003-skills-over-role-agents
 ```
 python agents/loop.py size
 python agents/loop.py due --ledger FILE
+python agents/loop.py next --ledger FILE [--skip FILE]
 python agents/loop.py report --ledger FILE [--date YYYY-MM-DD]
 python agents/loop.py run --candidate NAME [--role AGENT] --runs 3 --model MODEL --out SCORES.json [--max-budget-usd CAP --yes]
 python agents/loop.py scores --skill NAME --model MODEL --out SCORES.json RUN RUN RUN [-- GRADER_ARGS]
@@ -35,7 +36,7 @@ python agents/trials/data/bench.py grade DIR
 python agents/trials/data/bench.py selftest
 ```
 
-Exit codes of `loop.py`: 0 accepted or nothing to do, 1 refused, too long or due, 2 unusable input. `report` is 0 whatever it reports.
+Exit codes of `loop.py`: 0 accepted or nothing to do, 1 refused, too long or due, 2 unusable input. `report` and `next` are 0 whatever they print.
 Without `--role`, `run` measures the generalist. Without `--yes`, it only prints the commands, the number of model runs and the total cap.
 Give the full model name: an alias such as `opus` can point to another model between two measurements.
 
@@ -73,6 +74,9 @@ A line with `case` is a coverage, any other line an occurrence. No other key is 
 - **A case covers what is above it.** An occurrence below the last coverage of its error, and not dated before it, came back: the error is due at once, until a new coverage is added.
 - A coverage with no occurrence above it is refused, as it would cover nothing (a mistyped id).
 - The whole file is read or none of it: a bad line, an empty or missing file, or a last line without an end is exit 2, with the line number. Check a copy with `due` before you add a line for good.
+
+`next` prints the candidates for a change, one JSON object per line and nothing when there are none: the due errors first, then the errors with no case whose occurrences have at least one `source`, each group by the date of its last occurrence, oldest first. Each line holds only `project`, `target`, `error`, `kind` (`due` or `no-case`), `sources` (the links of its occurrences, maybe none) and `last` (that date).
+`--skip` names a file of errors to leave out, in the same JSON lines format, for an error whose change was closed or refused: `{"project":"shop","target":"tone","error":"no-signature","until":"2026-02-03"}`. With `until`, the error is left out until an occurrence dated after it is added; without it, always. The file may be empty, and is read whole or not at all, like the ledger.
 
 `report` prints Markdown: what is due first, then all the counts, with the sources as links, then the ids spelled alike for the same project and target. It names projects and links: keep it private. `--date` sets the last day of the 30-day windows (today in UTC if absent). The report does not hold `size`, which is about this repository only.
 
