@@ -1,4 +1,4 @@
-"""Improvement loop: size limits, due errors and report of a ledger, skill eval scores, acceptance gate, trial launcher.
+"""Improvement loop: size limits, due errors, candidates and report of a ledger, skill eval scores, acceptance gate, trial launcher.
 
 Exit codes: 0 ok or accepted, 1 over the limit, due or rejected, 2 unusable input.
 """
@@ -18,8 +18,11 @@ FIELDS = {
     "error": ID,
     "source": r"https://github\.com/[A-Za-z0-9-]{1,39}/(?!\.{1,2}/)[A-Za-z0-9._-]{1,100}/(?:(?:pull|issues)/[1-9][0-9]{0,8}|commit/[0-9a-f]{40})",
     "case": r"(?! )[A-Za-z0-9 .,:/_-]{1,120}(?<! )",
+    "until": r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
 }
 KEYS = {"date", "project", "target", "error"}
+LEDGER = [KEYS, KEYS | {"source"}, KEYS | {"case"}], "an occurrence has the keys date, project, target, error and an optional source; a coverage has case instead of source"
+SKIP = [{"project", "target", "error"}, {"project", "target", "error", "until"}], "a skip line has the keys project, target, error and an optional until"
 # Files already over the limit: the word count each may not exceed. Lower it when a file shrinks, never raise it.
 CEILINGS = {"skills/pr-guardian/agents/pr-guardian.md": 2038}
 PROMPT = "Do all the work described in TASKS.md. Write only in this folder."
@@ -78,7 +81,7 @@ def distinct(pairs):
     return dict(pairs)
 
 
-def entries(path):
+def entries(path, shape=LEDGER):
     try:
         *lines, rest = Path(path).read_bytes().split(b"\n")
     except OSError as e:
@@ -93,13 +96,14 @@ def entries(path):
             x = json.loads(raw.decode("utf-8"), object_pairs_hook=distinct)
         except (ValueError, RecursionError):
             raise Unusable(f"{where}: not one JSON object in UTF-8 with distinct keys")
-        if not isinstance(x, dict) or (x.keys() - {"source"} != KEYS and x.keys() != KEYS | {"case"}):
-            raise Unusable(f"{where}: an occurrence has the keys date, project, target, error and an optional source; a coverage has case instead of source")
+        if not isinstance(x, dict) or x.keys() not in shape[0]:
+            raise Unusable(f"{where}: {shape[1]}")
         wrong = [k for k, v in x.items() if not isinstance(v, str) or not re.fullmatch(FIELDS[k], v)]
         if wrong:
             raise Unusable(f"{where}: invalid {', '.join(wrong)}")
         try:
-            datetime.date.fromisoformat(x["date"])
+            for k in {"date", "until"} & x.keys():
+                datetime.date.fromisoformat(x[k])
         except ValueError:
             raise Unusable(f"{where}: no such date")
         yield where, x
@@ -135,6 +139,24 @@ def due(root, ledger):
     late = [f"{project}/{target}: {error} {state(e)}" for (project, target, error), e in read_ledger(ledger)[0] if state(e)]
     print("\n".join(late) or "nothing due")
     return 1 if late else 0
+
+
+def candidates(root, ledger, skip):
+    found, wait = read_ledger(ledger)[0], {}
+    try:
+        skips = entries(skip, SKIP) if skip and Path(skip).stat().st_size else ()
+    except OSError as e:
+        raise Unusable(str(e))
+    for _, x in skips:
+        wait.setdefault((x["project"], x["target"], x["error"]), []).append(x.get("until"))
+    rows = []
+    for pair, e in found:
+        last, sources = max(x["date"] for x in e["rows"]), [x["source"] for x in e["rows"] if "source" in x]
+        kind = "due" if state(e) else "no-case" if sources and not e["case"] else None
+        if kind and not (pair in wait and (None in wait[pair] or last <= max(wait[pair]))):
+            rows.append((kind != "due", last, dict(zip(("project", "target", "error"), pair), kind=kind, sources=sources, last=last)))
+    print("".join(json.dumps(r[2]) + "\n" for r in sorted(rows, key=lambda r: r[:2])), end="")
+    return 0
 
 
 def links(e):
@@ -504,9 +526,9 @@ def walk_ledger(x, call):
                       ((json.dumps(bare) + "\n").encode() + json.dumps(bare).encode().replace(b"demo", b"d\xe9mo") + b"\n", "line 2: not one JSON object in UTF-8"),
                       ((json.dumps(bare) + "\n").encode("utf-16"), "line 1: not one JSON object in UTF-8"), ((json.dumps(bare) + "\r" + json.dumps(two) + "\n").encode(), "line 1: not one JSON")):
         ledger.write_bytes(data)
-        for cmd in ("due", "report"):
+        for cmd in ("due", "next", "report"):
             call(2, cmd, "--ledger", ledger, has=has)
-    for cmd in ("due", "report"):
+    for cmd in ("due", "next", "report"):
         call(2, cmd, "--ledger", x / "absent.jsonl", has="absent.jsonl")
         call(2, cmd, "--ledger", x, has="unusable")
         call(2, cmd, has="--ledger")
@@ -549,6 +571,35 @@ Last 30 days: 2026-01-01 to 2026-01-30. Before: 2025-12-02 to 2025-12-31.
     check(0, bare, cmd=("report",), has=f"## Improvement loop, {datetime.datetime.now(datetime.timezone.utc).date()}\n")
     check(2, bare, cmd=("report", "--date", "soon"), has="invalid")
     check(2, bare, cmd=("due", "--date", "2026-01-01"), has="unrecognized arguments")
+
+    skip, s = x / "skip.jsonl", [SOURCE.format(n) for n in range(7)]
+    lines = [entry(error="a", date="2026-01-05", source=s[1]), entry(error="a", date="2026-01-06", source=s[2]), entry(error="b", date="2026-01-02"),
+             entry(error="b", date="2026-01-03"), entry(error="c", date="2026-01-04", source=s[3]), entry(error="d"), entry(error="e", source=s[4]),
+             entry(error="e", case="x", date="2026-01-02"), entry(error="f", date="2026-01-07", source=s[5]), entry(error="g", source=s[6]),
+             entry(error="g", case="x", date="2026-01-02"), entry(error="g", date="2026-01-03")]
+    row = {"project": "demo", "target": "data"}
+    want = [{**row, "error": "b", "kind": "due", "sources": [], "last": "2026-01-03"}, {**row, "error": "g", "kind": "due", "sources": [s[6]], "last": "2026-01-03"},
+            {**row, "error": "a", "kind": "due", "sources": s[1:3], "last": "2026-01-06"}, {**row, "error": "c", "kind": "no-case", "sources": [s[3]], "last": "2026-01-04"},
+            {**row, "error": "f", "kind": "no-case", "sources": [s[5]], "last": "2026-01-07"}]
+
+    def candidates(*skips, code=0, has="", raw=None):
+        skip.write_bytes(raw if raw is not None else "".join(json.dumps({**row, **k}) + "\n" for k in skips).encode())
+        text = check(code, *lines, cmd=("next", "--skip", skip), has=has)
+        return [json.loads(t) for t in text.splitlines()] if code == 0 else text
+
+    assert [json.loads(t) for t in check(0, *lines, cmd=("next",)).splitlines()] == want == candidates() == candidates(raw=b"")
+    assert [*want[0]] == ["project", "target", "error", "kind", "sources", "last"], want[0]
+    for skips, left in ((({"error": "a"},), [0, 1, 3, 4]), (({"error": "c", "until": "2026-01-04"},), [0, 1, 2, 4]), (({"error": "c", "until": "2026-01-03"},), [0, 1, 2, 3, 4]),
+                        (({"error": "c", "until": "2026-01-05"}, {"error": "c", "until": "2026-01-01"}), [0, 1, 2, 4]), (({"error": "c"}, {"error": "c", "until": "2026-01-01"}), [0, 1, 2, 4]),
+                        (({"error": "g", "until": "2026-01-02"}, {"error": "zz"}, {"error": "b", "target": "other"}), [0, 1, 2, 3, 4])):
+        assert candidates(*skips) == [want[i] for i in left], skips
+    assert check(0, entry(error="d"), entry(error="e", source=s[4]), entry(error="e", case="x", date="2026-01-02"), cmd=("next",)) == ""
+    assert check(0, entry(), cmd=("next",)) == ""
+    for bad, has in (({"error": "a", "date": "2026-01-01"}, "line 1: a skip line has the keys"), ({"error": "a", "source": s[1]}, "line 1: a skip line has the keys"),
+                     ({"error": "A"}, "line 1: invalid error"), ({"error": "a", "until": "soon"}, "line 1: invalid until"), ({"error": "a", "until": "2026-02-30"}, "line 1: no such date")):
+        candidates(bad, code=2, has=has)
+    candidates(code=2, raw=b'{"project": "demo", "target": "data", "error": "a"}', has="line 1: no end of line")
+    call(2, "next", "--ledger", ledger, "--skip", x / "absent.jsonl", has="absent.jsonl")
 
 
 def walk(x):
@@ -851,6 +902,9 @@ def main(argv, root=ROOT, claude=None):
         e = sub.add_parser(c)
         e.add_argument("--ledger", required=True)
     e.add_argument("--date", type=datetime.date.fromisoformat)
+    n = sub.add_parser("next")
+    n.add_argument("--ledger", required=True)
+    n.add_argument("--skip")
     s = sub.add_parser("scores", usage="%(prog)s --skill NAME --model MODEL --out FILE RUN RUN RUN... [-- GRADER_ARGS...]")
     for o in ("--skill", "--model", "--out"):
         s.add_argument(o, required=True)
@@ -875,7 +929,7 @@ def main(argv, root=ROOT, claude=None):
             return selftest()
         if cmd == "run":
             return run(root, **a, claude=claude)
-        return {"size": size, "due": due, "report": report, "scores": scores, "gate": gate}[cmd](root, **a)
+        return {"size": size, "due": due, "next": candidates, "report": report, "scores": scores, "gate": gate}[cmd](root, **a)
     except Unusable as e:
         print(f"unusable: {e}", file=sys.stderr)
         return 2
