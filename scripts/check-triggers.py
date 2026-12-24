@@ -2,7 +2,8 @@
 """Trigger check: a skill should load on the prompts of its evals.json and not on unrelated prompts.
 
   python3 scripts/check-triggers.py run --skill NAME --model MODEL --runs N --out DIR [--max-budget-usd CAP --yes]
-  python3 scripts/check-triggers.py grade DIR
+  python3 scripts/check-triggers.py grade DIR [--json]
+  python3 scripts/check-triggers.py compare --before A.json --after B.json
   python3 scripts/check-triggers.py selftest
 
 Without --yes, run prints what it would launch and executes nothing. With it, each session is a
@@ -10,9 +11,13 @@ Without --yes, run prints what it would launch and executes nothing. With it, ea
 launcher of agents/loop.py, and its transcript is saved in DIR. grade reads the transcripts, with
 no model in the loop: the skill is loaded when a `Skill` tool use names it. A run with no init
 event, without the skill on offer, or without a successful result is not measured.
-Exit codes: 0 every measured run as expected, 1 one was not, 2 unusable input or nothing measured.
+grade --json prints the totals as one JSON object instead, with the digest of the prompts run.
+compare judges a change of the skill from two such files: same skill, model, prompts and runs,
+every run measured, more should-load prompts loaded and no more should-not-load prompts.
+Exit codes: 0 every measured run as expected or the change accepted, 1 one was not or the change
+refused, 2 unusable input or nothing measured.
 """
-import argparse, contextlib, importlib.util, io, json, os, shlex, shutil, sys, tempfile
+import argparse, contextlib, hashlib, importlib.util, io, json, os, re, shlex, shutil, sys, tempfile
 from pathlib import Path
 from unittest import mock
 
@@ -75,14 +80,15 @@ def verdict(text, skill):
     return any(map(named, used)), "", used
 
 
-def grade(root, out):
+def grade(root, out, json_out=False):
     out = Path(out)
     try:
         plan = json.loads((out / "plan.json").read_text(encoding="utf-8"))
         skill, model, runs, cases = plan["skill"], plan["model"], plan["runs"], plan["cases"]
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Unusable(f"{out}: no usable plan.json: {e!r}")
-    print(f"skill {skill}, model {model}, {runs} runs per prompt")
+    say = (lambda *_: None) if json_out else print
+    say(f"skill {skill}, model {model}, {runs} runs per prompt")
     totals, wrong, missing = {True: [0, 0], False: [0, 0]}, 0, 0
     for kind, i, prompt, should in cases:
         got = []
@@ -94,18 +100,52 @@ def grade(root, out):
         totals[should][1] += len(measured)
         wrong += sum(v != should for v in measured)
         missing += runs - len(measured)
-        print(f"{'should load' if should else 'should not load'}, {kind} {i}: loaded in {sum(measured)} of {len(measured)} measured runs, "
-              f"{runs - len(measured)} not measured: {prompt[:70]}")
+        say(f"{'should load' if should else 'should not load'}, {kind} {i}: loaded in {sum(measured)} of {len(measured)} measured runs, "
+            f"{runs - len(measured)} not measured: {prompt[:70]}")
         for j, (v, why, used) in enumerate(got, 1):
             others = sorted({s for s in used if s != skill and not s.endswith(":" + skill)})
             if v is None or others:
-                print(f"  run {j}: {'not measured, ' + why if v is None else 'also loaded ' + ', '.join(others)}")
-    print(f"total: should load, loaded in {totals[True][0]} of {totals[True][1]} measured runs; "
-          f"should not load, loaded in {totals[False][0]} of {totals[False][1]}; not measured: {missing} of {runs * len(cases)}")
+                say(f"  run {j}: {'not measured, ' + why if v is None else 'also loaded ' + ', '.join(others)}")
+    say(f"total: should load, loaded in {totals[True][0]} of {totals[True][1]} measured runs; "
+        f"should not load, loaded in {totals[False][0]} of {totals[False][1]}; not measured: {missing} of {runs * len(cases)}")
+    if json_out:
+        print(json.dumps({"skill": skill, "model": model, "prompts": hashlib.sha256(json.dumps(cases).encode()).hexdigest(), "runs": runs,
+                          **{k: dict(zip(("loaded", "measured"), totals[v])) for k, v in (("should_load", True), ("should_not_load", False))},
+                          "not_measured": missing}))
     if not totals[True][1] + totals[False][1]:
-        print("nothing measured")
+        say("nothing measured")
         return 2
     return 1 if wrong else 0
+
+
+def load_totals(path):
+    try:
+        x = json.loads(Path(path).read_text(encoding="utf-8"))
+        counts = [x["runs"], x["not_measured"], *(x[k][n] for k in ("should_load", "should_not_load") for n in ("loaded", "measured"))]
+        ok = (isinstance(x["skill"], str) and isinstance(x["model"], str) and x["model"] and re.fullmatch("[0-9a-f]{64}", x["prompts"])
+              and all(type(n) is int and n >= 0 for n in counts) and x["runs"] > 0
+              and all(x[k]["loaded"] <= x[k]["measured"] for k in ("should_load", "should_not_load")))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Unusable(f"{path}: not the output of grade --json: {e!r}")
+    if not ok:
+        raise Unusable(f"{path}: not the output of grade --json: a field has the wrong type or range")
+    if x["not_measured"]:
+        raise Unusable(f"{path}: {x['not_measured']} runs not measured, so the totals are not a measure")
+    return x
+
+
+def compare(root, before, after):
+    a, b = load_totals(before), load_totals(after)
+    differ = [k for k in ("skill", "model", "prompts", "runs") if a[k] != b[k]]
+    if differ:
+        raise Unusable(f"not comparable, {', '.join(differ)} differ: {', '.join(f'{a[k]} -> {b[k]}' for k in differ)}")
+    up, down = b["should_load"]["loaded"] > a["should_load"]["loaded"], b["should_not_load"]["loaded"] <= a["should_not_load"]["loaded"]
+    counts = {k: {"before": a[k]["loaded"], "after": b[k]["loaded"], "of": a[k]["measured"]} for k in ("should_load", "should_not_load")}
+    print(f"{'ACCEPT' if up and down else 'REFUSE'}: should load, loaded in {counts['should_load']['before']} -> {counts['should_load']['after']} "
+          f"of {counts['should_load']['of']} (must rise); should not load, loaded in {counts['should_not_load']['before']} -> "
+          f"{counts['should_not_load']['after']} of {counts['should_not_load']['of']} (must not rise)")
+    print(json.dumps({"verdict": "accept" if up and down else "refuse", **{k: a[k] for k in ("skill", "model", "prompts", "runs")}, **counts}))
+    return 0 if up and down else 1
 
 
 HAIKU_NOTE = "https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496"
@@ -258,6 +298,35 @@ def walk(x):
     assert [c[1] for c in calls[::2]] == ["please use demo on this", "demo again, é", "say hi", "ask the other one"]
     launch(2, "a", "--yes", *cap, has="already exists")
     call(0, "grade", x / "a", has="should not load, unrelated 1: loaded in 0 of 2 measured runs, 0 not measured")
+    totals = json.loads(call(0, "grade", x / "a", "--json"))
+    cases = json.loads((x / "a/plan.json").read_text(encoding="utf-8"))["cases"]
+    assert totals == {"skill": "demo", "model": "stub-1", "prompts": hashlib.sha256(json.dumps(cases).encode()).hexdigest(), "runs": 2,
+                      "should_load": {"loaded": 4, "measured": 4}, "should_not_load": {"loaded": 0, "measured": 4}, "not_measured": 0}, totals
+
+    def judge(code, before, after, has=""):
+        for name, t in (("before.json", before), ("after.json", after)):
+            (x / name).write_text(json.dumps(t), encoding="utf-8")
+        return call(code, "compare", "--before", x / "before.json", "--after", x / "after.json", has=has)
+
+    def moved(load, not_load, **more):
+        return {**totals, "should_load": {"loaded": load, "measured": 4}, "should_not_load": {"loaded": not_load, "measured": 4}, **more}
+
+    text = judge(0, moved(2, 1), moved(3, 1), has="ACCEPT: should load, loaded in 2 -> 3 of 4 (must rise); should not load, loaded in 1 -> 1 of 4")
+    assert text.splitlines()[1:] == [json.dumps({"verdict": "accept", "skill": "demo", "model": "stub-1", "prompts": totals["prompts"], "runs": 2,
+                                                 "should_load": {"before": 2, "after": 3, "of": 4}, "should_not_load": {"before": 1, "after": 1, "of": 4}})], text
+    judge(0, moved(2, 2), moved(4, 0), has="ACCEPT")
+    for b, a in ((moved(3, 0), moved(3, 0)), (moved(3, 0), moved(2, 0)), (moved(2, 0), moved(3, 1))):
+        assert json.loads(judge(1, b, a, has="REFUSE").splitlines()[1])["verdict"] == "refuse", (b, a)
+    for k, v in (("model", "stub-2"), ("prompts", "0" * 64), ("skill", "other"), ("runs", 3)):
+        judge(2, moved(2, 0), moved(3, 0, **{k: v}), has=f"not comparable, {k} differ")
+    for bad in ({"not_measured": 1}, {"model": ""}, {"prompts": "x"}, {"runs": 0}, {"runs": True}, {"runs": "2"}, {"skill": None}, {"should_not_load": None},
+                {"should_load": {"loaded": 5, "measured": 4}}, {"should_load": {"loaded": -1, "measured": 4}}, {"should_load": {"loaded": 1}}):
+        judge(2, moved(2, 0), {**moved(3, 0), **bad}, has="after.json: ")
+    for raw in ("", "[]", "{}", "x"):
+        (x / "after.json").write_text(raw, encoding="utf-8")
+        call(2, "compare", "--before", x / "before.json", "--after", x / "after.json", has="not the output of grade --json")
+    call(2, "compare", "--before", x / "absent.json", "--after", x / "after.json", has="absent.json")
+    call(2, "compare", "--before", x / "before.json", has="--after")
 
     (x / "a/unrelated-0-run2.jsonl").write_text(transcript(FIXTURES["loads"][0]), encoding="utf-8")
     (x / "a/eval-1-run1.jsonl").write_text(transcript(FIXTURES["truncated"][0]), encoding="utf-8")
@@ -265,9 +334,11 @@ def walk(x):
     text = call(1, "grade", x / "a", has="should load, loaded in 2 of 2 measured runs; should not load, loaded in 1 of 4; not measured: 2 of 8")
     assert "should load, eval 1: loaded in 0 of 0 measured runs, 2 not measured" in text and "  run 2: not measured, not run\n" in text, text
     assert "  run 1: not measured, line 3 is not JSON, so the transcript is cut\n" in text, text
+    assert json.loads(call(1, "grade", x / "a", "--json"))["not_measured"] == 2
     for f in (x / "a").glob("*.jsonl"):
         f.write_text(transcript(FIXTURES["no-result"][0]), encoding="utf-8")
     call(2, "grade", x / "a", has="nothing measured")
+    assert json.loads(call(2, "grade", x / "a", "--json"))["should_load"] == {"loaded": 0, "measured": 0}
     call(2, "grade", x / "absent", has="no usable plan.json")
 
     log.unlink()
@@ -282,6 +353,10 @@ def main(argv, root=ROOT, claude=None):
     sub.add_parser("selftest")
     g = sub.add_parser("grade")
     g.add_argument("out")
+    g.add_argument("--json", action="store_true", dest="json_out")
+    c = sub.add_parser("compare")
+    for o in ("--before", "--after"):
+        c.add_argument(o, required=True)
     r = sub.add_parser("run")
     for o in ("--skill", "--model", "--out"):
         r.add_argument(o, required=True)
@@ -298,6 +373,8 @@ def main(argv, root=ROOT, claude=None):
             return selftest()
         if cmd == "grade":
             return grade(root, **a)
+        if cmd == "compare":
+            return compare(root, **a)
         return run(root, **a, claude=claude)
     except Unusable as e:
         print(f"unusable: {e}", file=sys.stderr)

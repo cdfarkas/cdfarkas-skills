@@ -45,6 +45,16 @@ nothing; CI runs only its self-test, on invented transcripts. It sends the first
 case only, without the case's fixtures. It refuses Haiku models, which understate skill
 triggering ([evidence](https://github.com/cdfarkas/cdfarkas-skills/issues/40#issuecomment-7525545496)).
 
+`grade DIR --json` prints the same totals as one JSON object: skill, model, runs per prompt, the
+digest of the prompts run (the eval prompts and the unrelated ones, from the run's `plan.json`),
+loaded and measured runs for each kind of prompt, and the runs not measured. `compare --before
+A.json --after B.json` judges a change of the skill's description from two such files. It refuses
+to compare (exit 2) unless both name the same skill, model, prompts and runs per prompt and every
+run was measured; it accepts (exit 0) only when more should-load runs loaded the skill and no more
+should-not-load runs did, else refuses (exit 1). It prints a one-line verdict, then the counts as
+JSON. Counts, not rates: with the same prompts, runs and no run left out, both sides have the same
+number of runs. An accepted change is still decided by a person (ADR 0003).
+
 The baseline matters more than the score. A skill that scores 7/7 where an agent
 without it also scores 7/7 is decoration. What justifies a skill is the gap. Keep
 each skill small and focused: in SkillsBench (arXiv 2602.12670), focused skills with
